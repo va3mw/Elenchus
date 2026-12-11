@@ -3,6 +3,12 @@
 Version numbers are MAJOR.MINOR.PATCH. While MAJOR is 0 the program is still changing:
 MINOR goes up for new features and PATCH for fixes only.
 
+## 0.16.0 (2026-12-11)
+
+- **Power alarms**: a red log entry and a mark on the graph when forward power sags or
+  reflected power climbs across transmit cycles. Your own changes to power, antenna,
+  frequency and so on are not treated as faults
+
 ## 0.15.0 (2026-12-11)
 
 - **Clean up logs**: zip old session logs into an archive folder, or delete them. Elenchus

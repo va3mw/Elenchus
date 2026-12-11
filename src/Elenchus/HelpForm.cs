@@ -78,6 +78,14 @@ sealed class HelpForm : Form
               "with peak power, SWR, temperatures, fan speed, PA volts and tuner status. Hover over a " +
               "long entry to read all of it.");
 
+        Heading("Power alarms");
+        Paragraph("Elenchus learns what is normal from the first three transmit cycles with the same settings, " +
+              "then raises a red alarm, and marks the graph, if two cycles in a row show forward power down 15% " +
+              "or reflected power up 30% (compared with forward).");
+        Paragraph("Changing power, antenna, mode, frequency or the tuner starts afresh, as does changing the " +
+              "transmit audio level. Forward power is only judged on steady signals (CW, digital modes, FM and " +
+              "TUNE), because voice power follows your voice.");
+
         Heading("Notes and copying");
         Item("Add a note", "Type in the Note box and press Enter.");
         Item("Attach it", "Click an entry first (\"I pressed TUNE here\"). The note is listed under it.");

@@ -361,8 +361,10 @@ sealed partial class MainForm : Form
     {
         var item = new ListViewItem(new[] { e.Sequence.ToString(), e.Time.ToString("HH:mm:ss"), e.Severity, e.Text })
             { ToolTipText = e.Text, Tag = e.Time };
+        if (e.Severity == "alarm") item.ForeColor = Color.White;
         item.BackColor = e.Severity switch
         {
+            "alarm" => Palette.Red,
             "fatal" or "error" => Color.MistyRose,
             "warning" => Color.LightYellow,
             "new" => Color.LightCyan,

@@ -11,14 +11,15 @@ sealed class GraphForm : Form
         public Plot() { DoubleBuffered = true; ResizeRedraw = true; Dock = DockStyle.Fill; BackColor = Color.White; }
     }
 
-    record Trace(string Title, string Unit, double MinSpan, Color Colour, Func<HistoryPoint, double?> Value);
+    /// Alarm is the letter that marks this graph in HistoryPoint.Alarm.
+    record Trace(string Title, string Unit, double MinSpan, Color Colour, Func<HistoryPoint, double?> Value, char Alarm = ' ');
 
     const string Degrees = "degrees";   // shown in whichever temperature unit is chosen
 
     static readonly Trace[] Traces =
     [
-        new("Forward power", "W", 10, Palette.Green, p => p.Forward),
-        new("Reflected power", "W", 1, Palette.Amber, p => p.Reflected),
+        new("Forward power", "W", 10, Palette.Green, p => p.Forward, 'F'),
+        new("Reflected power", "W", 1, Palette.Amber, p => p.Reflected, 'R'),
         new("Main fan", "RPM", 200, Palette.Blue, p => p.Fan),
         new("FPGA temp", Degrees, 10, Palette.Purple, p => p.Fpga),
         new("PA temp", Degrees, 10, Palette.Red, p => p.Pa),
@@ -42,7 +43,7 @@ sealed class GraphForm : Form
         var bar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(4) };
         bar.Controls.Add(new Label { Text = "Show last:", AutoSize = true, Margin = new Padding(3, 8, 3, 0) });
         bar.Controls.Add(_span);
-        bar.Controls.Add(new Label { Text = "Shaded = transmitting", AutoSize = true, Margin = new Padding(16, 8, 3, 0) });
+        bar.Controls.Add(new Label { Text = "Shaded = transmitting     Red line = power alarm", AutoSize = true, Margin = new Padding(16, 8, 3, 0) });
 
         _plot.Paint += Draw;
         Controls.Add(_plot);
@@ -142,5 +143,14 @@ sealed class GraphForm : Form
             else Flush();
         }
         Flush();
+
+        using var alarm = new Pen(Palette.Red, 2);
+        using var flag = new SolidBrush(Palette.Red);
+        foreach (var p in points.Where(p => p.Alarm.Contains(trace.Alarm)))
+        {
+            float x = Math.Clamp(X(p.Time), area.Left, area.Right);
+            g.DrawLine(alarm, x, area.Top, x, area.Bottom);
+            g.FillPolygon(flag, [new PointF(x - 6, area.Top - 8), new PointF(x + 6, area.Top - 8), new PointF(x, area.Top + 2)]);
+        }
     }
 }
