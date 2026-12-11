@@ -43,12 +43,12 @@ the connection. It never keys the transmitter or changes a setting.
 
 ## Getting it
 
-There is no packaged release yet. Either:
+**Download:** get `Elenchus-<version>-win-x64.zip` from the
+[latest release](../../releases/latest), unzip it and run `Elenchus.exe`. Keep
+`dictionary.json` in the same folder.
 
-- **Download a build:** open the [Actions](../../actions) tab, pick the latest successful run
-  and download `Elenchus-win-x64`. You need to be signed in to GitHub.
-- **Build it yourself:** install the .NET 10 SDK, then run `.\build.ps1` in PowerShell. The
-  program is written to the `publish` folder.
+**Or build it yourself:** install the .NET 10 SDK, then run `.\build.ps1` in PowerShell. The
+program is written to the `publish` folder.
 
 It runs on 64-bit Windows, and the built program does not need .NET installed. It is not code
 signed, so Windows SmartScreen may warn you the first time.
