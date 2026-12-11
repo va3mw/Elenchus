@@ -25,6 +25,9 @@ sealed partial class MainForm : Form
     readonly ToolStripButton _firewall = new("Fix firewall");
     readonly ToolStripButton _help = new("Help");
     readonly ToolStripButton _about = new("About");
+    readonly ToolStripButton _report = new("Report new codes");
+    readonly Findings _findings = new();
+    IReadOnlyList<Addition> _additions = KnownCodes.Load().Additions;
     HelpForm? _helpForm;
     GraphForm? _graphForm;
     RadioMonitor? _graphSource;   // kept after disconnect so the graphs can still be read
@@ -274,7 +277,7 @@ sealed partial class MainForm : Form
         _status.Text = $"Connecting to {host}...";
         try
         {
-            _session = await Session.ConnectAsync(host, 4992, _logRoot);
+            _session = await Session.ConnectAsync(host, 4992, _logRoot, _findings);
             _host = host;
             _settings.LastHost = host;
             _settings.Save();
@@ -326,6 +329,7 @@ sealed partial class MainForm : Form
         ShowTiles(readings, session.Monitor.TxState);
 
         ShowEvents(session.Monitor);
+        CountFindings();
         if (_graphForm is { IsDisposed: false, Visible: true }) _graphForm.ShowHistory(session.Monitor.History());
 
         string tx = session.Monitor.TxState;

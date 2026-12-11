@@ -7,55 +7,6 @@ namespace Elenchus;
 /// Sequence is the entry number shown to the user. About lists the entries a note refers to.
 public record EventEntry(long Sequence, DateTime Time, string Severity, string Text, IReadOnlyList<long>? About = null);
 
-public class KnownCodes
-{
-    public double SwrAlarm { get; set; } = 2.5;
-    public Dictionary<string, string> Messages { get; set; } = new();
-    public Dictionary<string, string> InterlockStates { get; set; } = new();
-    public Dictionary<string, string> InterlockReasons { get; set; } = new();
-
-    /// Why the dictionary next to the program could not be used, if it could not.
-    [JsonIgnore]
-    public string? Problem { get; private set; }
-
-    /// Reads dictionary.json next to the program. If it is missing, or a hand edit has broken
-    /// it, the copy built into the program is used instead.
-    public static KnownCodes Load() => Load(Path.Combine(AppContext.BaseDirectory, "dictionary.json"));
-
-    public static KnownCodes Load(string path)
-    {
-        string? problem = null;
-        if (File.Exists(path))
-        {
-            try
-            {
-                using var file = File.OpenRead(path);
-                return Read(file);
-            }
-            catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException)
-            {
-                problem = e.Message;
-            }
-        }
-        using var builtIn = typeof(KnownCodes).Assembly.GetManifestResourceStream("dictionary.json")!;
-        var codes = Read(builtIn);
-        codes.Problem = problem;
-        return codes;
-    }
-
-    static KnownCodes Read(Stream stream)
-    {
-        var options = new JsonSerializerOptions
-        {
-            PropertyNameCaseInsensitive = true, AllowTrailingCommas = true, ReadCommentHandling = JsonCommentHandling.Skip
-        };
-        var codes = JsonSerializer.Deserialize<KnownCodes>(stream, options) ?? throw new JsonException("The file is empty.");
-        if (codes.Messages == null || codes.InterlockStates == null || codes.InterlockReasons == null)
-            throw new JsonException("A section is set to null.");
-        return codes;
-    }
-}
-
 /// Writes the session files and holds the rolling pre-event buffer.
 public sealed class Recorder : IDisposable
 {

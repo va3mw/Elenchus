@@ -7,6 +7,8 @@ static class Program
     {
         ApplicationConfiguration.Initialize();
         Updater.CleanUp(Environment.ProcessPath!);
+        try { KnownCodes.CreateUserFile(AppContext.BaseDirectory); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }   // read-only folder
         Application.Run(new MainForm(args.FirstOrDefault()));
     }
 }

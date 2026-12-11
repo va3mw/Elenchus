@@ -100,7 +100,9 @@ public static class Updater
         try { File.Move(fresh, programPath); }
         catch { File.Move(old, programPath); throw; }
 
-        // The user may have edited the dictionary, so keep a copy of theirs.
+        // The user may have edited the dictionary, so move their additions to their own file
+        // and keep a copy of the whole thing.
+        KnownCodes.KeepAdditions(folder);
         if (archive.GetEntry(Dictionary) is not { } entry) return;
         string current = Path.Combine(folder, Dictionary), incoming = current + ".new";
         entry.ExtractToFile(incoming, overwrite: true);

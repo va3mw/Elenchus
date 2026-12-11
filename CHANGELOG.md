@@ -3,6 +3,14 @@
 Version numbers are MAJOR.MINOR.PATCH. While MAJOR is 0 the program is still changing:
 MINOR goes up for new features and PATCH for fixes only.
 
+## 0.13.0 (2026-12-11)
+
+- **Report new codes** button: sends unknown codes, and alarms you have added, to the author
+  as a GitHub issue, after showing you the text
+- Your own alarms go in `dictionary.user.json`, which updates never replace. Earlier edits to
+  `dictionary.json` that an update set aside are carried into it
+- Download count shown in the README
+
 ## 0.12.0 (2026-12-11)
 
 - **About** box with the version and authors

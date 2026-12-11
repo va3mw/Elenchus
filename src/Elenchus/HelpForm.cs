@@ -57,6 +57,7 @@ sealed class HelpForm : Form
         Item("Open log folder", "Shows the saved log files.");
         Item("Check for update", "Looks for a newer release and installs it if you agree.");
         Item("Fix firewall", "Adds the Windows Firewall rule needed for meter data.");
+        Item("Report new codes", "Sends codes Elenchus does not know to the author, as a GitHub issue.");
         Item("Help (F1)", "This window.");
         Item("About", "Version and author.");
 
@@ -77,6 +78,13 @@ sealed class HelpForm : Form
         Item("Add a note", "Type in the Note box and press Enter.");
         Item("Attach it", "Click an entry first (\"I pressed TUNE here\"). The note is listed under it.");
         Item("Copy", "Select entries with Shift or Ctrl click, then press Ctrl+C or right-click.");
+
+        Heading("New and unknown codes");
+        Paragraph("When the radio sends something Elenchus does not know, or you add an alarm of your own, " +
+              "the Report new codes button shows a count. Pressing it shows exactly what would be shared. " +
+              "You can edit it, and nothing is sent until you submit it on GitHub.");
+        Paragraph("Add your own alarms to dictionary.user.json, in the same folder as the program. " +
+              "Updates never replace that file. Restart or reconnect to use a new entry.");
 
         Heading("No meter data? (readings show n/a)");
         Paragraph("Press Fix firewall, approve the Windows prompt, then disconnect and connect again. " +

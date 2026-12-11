@@ -36,6 +36,9 @@ jobs:
           git diff --quiet $tag HEAD -- src Directory.Build.props
           if ($LASTEXITCODE -ne 0) { Write-Host "Source differs from $tag; not attaching."; exit 0 }
           $zip = "Elenchus-$version-win-x64.zip"
+          # Replacing an attached file would reset its download count, so leave it alone.
+          $attached = gh release view $tag --json assets --jq '.assets[].name'
+          if ($attached -contains $zip) { Write-Host "$zip is already attached."; exit 0 }
           Compress-Archive -Path publish/Elenchus.exe, publish/dictionary.json -DestinationPath $zip
-          gh release upload $tag $zip --clobber
+          gh release upload $tag $zip
           exit $LASTEXITCODE

@@ -13,13 +13,42 @@ sealed partial class MainForm
             BackColor = Color.White
         };
         bar.Items.AddRange(new ToolStripItem[] { _logs, new ToolStripSeparator(), _update, new ToolStripSeparator(),
-            _firewall, new ToolStripSeparator(), _help, new ToolStripSeparator(), _about });
+            _firewall, new ToolStripSeparator(), _report,
+            new ToolStripSeparator(), _help, new ToolStripSeparator(), _about });
         _logs.Click += (_, _) => OpenLogs();
         _update.Click += async (_, _) => await UpdateAsync();
         _firewall.Click += async (_, _) => await FixFirewallAsync();
+        _report.Click += (_, _) => ShowReport();
         _help.Click += (_, _) => ShowHelp();
         _about.Click += (_, _) => ShowAbout();
+        CountFindings();
         return bar;
+    }
+
+    /// Shows on the button how many codes are waiting to be reported.
+    void CountFindings()
+    {
+        int count = _findings.Items().Count + _additions.Count;
+        string text = count == 0 ? "Report new codes" : $"Report new codes ({count})";
+        if (_report.Text != text) _report.Text = text;
+    }
+
+    void ShowReport()
+    {
+        // Read the files again, so that an alarm added a moment ago is included.
+        _additions = KnownCodes.Load().Additions;
+        CountFindings();
+        var found = _findings.Items();
+        if (found.Count == 0 && _additions.Count == 0)
+        {
+            MessageBox.Show(this,
+                "There is nothing new to report. The radio has sent nothing unknown since Elenchus started, " +
+                "and no alarms have been added to the dictionary files.", "Report new codes");
+            return;
+        }
+        using var form = new ReportForm(Report.Title(found, _additions),
+            Report.Body(AppInfo.Version, _findings.Radios(), found, _additions)) { Icon = Icon };
+        form.ShowDialog(this);
     }
 
     void ShowAbout() => MessageBox.Show(this,

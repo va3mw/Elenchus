@@ -24,24 +24,24 @@ public sealed class Session : IAsyncDisposable
     /// True once the connection has ended, for any reason.
     public bool Ended => _stop.IsCancellationRequested;
 
-    Session(TcpClient tcp, string logDirectory)
+    Session(TcpClient tcp, string logDirectory, Findings? findings)
     {
         _tcp = tcp;
         LogDirectory = logDirectory;
         _recorder = new Recorder(logDirectory);
         var codes = KnownCodes.Load();
-        Monitor = new RadioMonitor(codes, _recorder);
+        Monitor = new RadioMonitor(codes, _recorder, findings);
         Monitor.Note($"Elenchus {AppInfo.Version}");
         if (codes.Problem != null)
-            Monitor.Note($"dictionary.json could not be read, so the built-in one is in use: {codes.Problem}");
+            Monitor.Note($"Not all of the dictionary could be read: {codes.Problem}");
     }
 
-    public static async Task<Session> ConnectAsync(string host, int port, string logRoot)
+    public static async Task<Session> ConnectAsync(string host, int port, string logRoot, Findings? findings = null)
     {
         var tcp = new TcpClient();
         try { await tcp.ConnectAsync(host, port).WaitAsync(TimeSpan.FromSeconds(8)); }
         catch { tcp.Dispose(); throw; }
-        var session = new Session(tcp, Path.Combine(logRoot, DateTime.Now.ToString("yyyyMMdd-HHmmss")));
+        var session = new Session(tcp, Path.Combine(logRoot, DateTime.Now.ToString("yyyyMMdd-HHmmss")), findings);
         session._tasks = Task.WhenAll(Task.Run(session.ReadTcp), Task.Run(session.ReadUdp), Task.Run(session.Run));
         return session;
     }
