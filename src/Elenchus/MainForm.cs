@@ -138,7 +138,7 @@ sealed class MainForm : Form
 
     public MainForm(string? host)
     {
-        Text = "Elenchus: FlexRadio diagnostics";
+        Text = $"Elenchus {AppInfo.Version}: FlexRadio diagnostics";
         ClientSize = new Size(1040, 780);
         MinimumSize = new Size(900, 620);
         StartPosition = FormStartPosition.CenterScreen;

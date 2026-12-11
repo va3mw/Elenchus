@@ -4,6 +4,11 @@ using System.Text;
 
 namespace Elenchus;
 
+public static class AppInfo
+{
+    public static string Version => typeof(AppInfo).Assembly.GetName().Version!.ToString(3);
+}
+
 /// One connection to a radio. Read-only: sends only identification, subscription and ping commands.
 public sealed class Session : IAsyncDisposable
 {
@@ -25,6 +30,7 @@ public sealed class Session : IAsyncDisposable
         LogDirectory = logDirectory;
         _recorder = new Recorder(logDirectory);
         Monitor = new RadioMonitor(KnownCodes.Load(), _recorder);
+        Monitor.Note($"Elenchus {AppInfo.Version}");
     }
 
     public static async Task<Session> ConnectAsync(string host, int port, string logRoot)

@@ -18,6 +18,9 @@ public class RadioMonitor
     bool _swrHigh;
     short _paStatus;
     bool _onAir;
+    string _txSource = "";
+    long _txStarted;
+    readonly Dictionary<string, double> _txWorst = new();
 
     public string Version { get; private set; } = "?";
     public long MeterPackets { get; private set; }
@@ -107,13 +110,15 @@ public class RadioMonitor
         if (state == "TRANSMITTING" && !_onAir)
         {
             _onAir = true;
-            string source = kv.GetValueOrDefault("source", "");
-            _rec.Event("info", $"Transmit started{(source == "" ? "" : ", source " + source)}", capture: false);
+            _txSource = kv.GetValueOrDefault("source", "");
+            _txStarted = Environment.TickCount64;
+            _txWorst.Clear();
+            _rec.Event("info", $"Transmit started{(_txSource == "" ? "" : ", source " + _txSource)}", capture: false);
         }
         else if (_onAir && state is not ("TRANSMITTING" or "PTT_REQUESTED"))
         {
             _onAir = false;
-            _rec.Event("info", "Transmit ended", capture: false);
+            _rec.Event("info", TxSummary(), capture: false);
         }
         if (state == _interlock && reason == _reason) return;
         (_interlock, _reason) = (state, reason);
@@ -130,6 +135,45 @@ public class RadioMonitor
         }
         if (severity != "info")
             _rec.Event(severity, $"Interlock {state}{(reason == "" ? "" : ", reason " + reason)}", capture: true);
+    }
+
+    /// Records the worst value of each health meter seen during a transmission.
+    void TrackTx(string name, double value)
+    {
+        if (!_onAir || name is not ("FWDPWR" or "SWR" or "PATEMP" or "FPGATEMP" or "MAINFAN" or "+13.8A")) return;
+        if (!_txWorst.TryGetValue(name, out var worst)) _txWorst[name] = value;
+        else _txWorst[name] = name == "+13.8A" ? Math.Min(worst, value) : Math.Max(worst, value);
+    }
+
+    string TxSummary()
+    {
+        string Item(string label, string name, string format, string unit = "", Func<double, double>? convert = null)
+        {
+            // Slow meters may not report during a short transmission, so fall back to the last reading.
+            // Power and SWR never fall back: a reading from before key-down would be misleading.
+            double? value = _txWorst.TryGetValue(name, out var worst) ? worst
+                : name is "FWDPWR" or "SWR" ? null : Latest(name);
+            if (value is not { } v) return $"{label} n/a";
+            return $"{label} {(convert?.Invoke(v) ?? v).ToString(format, CultureInfo.InvariantCulture)}{unit}";
+        }
+
+        double seconds = (Environment.TickCount64 - _txStarted) / 1000.0;
+        string head = string.Create(CultureInfo.InvariantCulture,
+            $"Transmit ended{(_txSource == "" ? "" : ", source " + _txSource)}, {seconds:0.0} s");
+        return head + ": " + string.Join(", ",
+            Item("peak power", "FWDPWR", "0.0", " W", dbm => Math.Pow(10, (dbm - 30) / 10)),
+            Item("max SWR", "SWR", "0.00"),
+            Item("max PA temp", "PATEMP", "0.0", " C"),
+            Item("max FPGA temp", "FPGATEMP", "0.0", " C"),
+            Item("max fan", "MAINFAN", "0", " RPM"),
+            Item("min PA volts", "+13.8A", "0.00", " V"));
+    }
+
+    double? Latest(string name)
+    {
+        foreach (var (id, def) in _defs)
+            if (def.Name == name && _readings.TryGetValue(id, out var r) && r.Seen) return r.Last;
+        return null;
     }
 
     static int Rank(string severity) => severity switch { "fatal" => 3, "error" => 2, "warning" => 1, _ => 0 };
@@ -152,6 +196,7 @@ public class RadioMonitor
                 r.Last = value; r.Min = Math.Min(r.Min, value); r.Max = Math.Max(r.Max, value);
                 r.Count++; r.Seen = true;
                 _rec.Sample(def, raw, value);
+                TrackTx(def.Name, value);
                 if (def.Unit == "SWR") CheckSwr(value);
                 if (def.Name == "PASTAT") CheckPaStatus(raw);
             }

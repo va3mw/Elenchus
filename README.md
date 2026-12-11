@@ -14,10 +14,24 @@ during and after a problem.
 - **Live readings:** TX state, SWR, forward power, PA and FPGA temperature, supply voltages
   and fan RPM, plus a meter list with minimum and maximum values
 - **Fault log:** radio messages, interlock faults, high SWR and PA status changes, each numbered
+- **Transmit health:** every transmission is logged with its source, duration, peak power,
+  maximum SWR, temperatures and fan speed, and minimum PA volts
 - **Catches the unknown:** codes and interlock reasons it has never seen are flagged and kept
 - **Flight recorder:** saves the data from 30 seconds before to 30 seconds after an event
 - **Your notes:** add comments, and attach them to entries ("I pressed TUNE here")
 - **Easy sharing:** copy entries to the clipboard, or send the log files
+
+A transmission appears in the log like this (example values):
+
+```
+Transmit started, source TUNE
+Transmit ended, source TUNE, 4.2 s: peak power 25.1 W, max SWR 1.32, max PA temp 41.0 C, max FPGA temp 55.0 C, max fan 1450 RPM, min PA volts 13.42 V
+```
+
+## Versions
+
+The version is in the window title and in each log. [CHANGELOG.md](CHANGELOG.md) lists what
+changed. Please quote the version when you report a problem.
 
 ## It does not touch your radio's settings
 
