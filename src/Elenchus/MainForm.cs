@@ -3,98 +3,7 @@ using System.Globalization;
 
 namespace Elenchus.App;
 
-sealed class SteadyListView : ListView
-{
-    public SteadyListView()
-    {
-        DoubleBuffered = true;
-        View = View.Details;
-        FullRowSelect = true;
-        Dock = DockStyle.Fill;
-        ShowItemToolTips = true;
-        MultiSelect = true;
-        HideSelection = false;
-
-        var menu = new ContextMenuStrip();
-        menu.Items.Add(new ToolStripMenuItem("Copy selected", null, (_, _) => Copy(everything: false)) { ShortcutKeyDisplayString = "Ctrl+C" });
-        menu.Items.Add(new ToolStripMenuItem("Select all", null, (_, _) => SelectEverything()) { ShortcutKeyDisplayString = "Ctrl+A" });
-        menu.Items.Add(new ToolStripMenuItem("Copy all", null, (_, _) => Copy(everything: true)));
-        ContextMenuStrip = menu;
-    }
-
-    protected override void OnKeyDown(KeyEventArgs e)
-    {
-        if (e.Control && e.KeyCode == Keys.C) { Copy(everything: false); e.SuppressKeyPress = true; }
-        else if (e.Control && e.KeyCode == Keys.A) { SelectEverything(); e.SuppressKeyPress = true; }
-        base.OnKeyDown(e);
-    }
-
-    void SelectEverything()
-    {
-        foreach (ListViewItem item in Items) item.Selected = true;
-    }
-
-    /// Copies rows as tab-separated text. Rows tagged with a time (events) are
-    /// written with the full date, ready to paste into a report.
-    void Copy(bool everything)
-    {
-        var rows = Items.Cast<ListViewItem>().Where(i => everything || i.Selected).ToList();
-        if (rows.Count == 0) return;
-
-        var lines = rows.Select(item =>
-        {
-            var cells = item.SubItems.Cast<ListViewItem.ListViewSubItem>().Select(c => c.Text).ToArray();
-            if (item.Tag is DateTime time) cells[1] = time.ToString("yyyy-MM-dd HH:mm:ss");
-            if (item.Tag is DateTime) cells[0] = "#" + cells[0];
-            return string.Join("\t", cells);
-        });
-        try { Clipboard.SetDataObject(string.Join(Environment.NewLine, lines), true, 5, 100); }
-        catch (System.Runtime.InteropServices.ExternalException) { }  // clipboard held by another program
-    }
-}
-
-static class Palette
-{
-    public static readonly Color Navy = Color.FromArgb(18, 40, 76);
-    public static readonly Color Page = Color.FromArgb(240, 244, 250);
-    public static readonly Color Blue = Color.FromArgb(29, 94, 168);
-    public static readonly Color Teal = Color.FromArgb(0, 112, 112);
-    public static readonly Color Green = Color.FromArgb(30, 120, 60);
-    public static readonly Color Amber = Color.FromArgb(160, 88, 0);
-    public static readonly Color Red = Color.FromArgb(180, 35, 30);
-    public static readonly Color Purple = Color.FromArgb(100, 60, 150);
-    public static readonly Color Grey = Color.FromArgb(100, 108, 120);
-}
-
-/// A large coloured reading with a caption. White text on a dark fill.
-sealed class Tile : TableLayoutPanel
-{
-    readonly Label _value;
-
-    public Tile(string caption, float valueSize = 13)
-    {
-        Dock = DockStyle.Fill;
-        AutoSize = true;
-        ColumnCount = 1;
-        RowCount = 2;
-        Margin = new Padding(3, 2, 3, 2);
-        Padding = new Padding(2);
-        ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        var title = new Label { Text = caption, Dock = DockStyle.Fill, AutoSize = true, TextAlign = ContentAlignment.MiddleCenter, ForeColor = Color.White };
-        _value = new Label { Dock = DockStyle.Fill, AutoSize = true, TextAlign = ContentAlignment.MiddleCenter, ForeColor = Color.White, Font = new Font("Segoe UI", valueSize, FontStyle.Bold) };
-        Controls.Add(title, 0, 0);
-        Controls.Add(_value, 0, 1);
-        Set("n/a", Palette.Grey);
-    }
-
-    public void Set(string value, Color fill)
-    {
-        if (_value.Text != value) _value.Text = value;
-        if (BackColor != fill) BackColor = fill;
-    }
-}
-
-sealed class MainForm : Form
+sealed partial class MainForm : Form
 {
     readonly Tile _txTile = new("TX state", 10);
     readonly Tile _swrTile = new("SWR");
@@ -110,8 +19,12 @@ sealed class MainForm : Form
     readonly Button _connect = new() { Text = "Connect", AutoSize = true };
     readonly Button _find = new() { Text = "Find radios", AutoSize = true };
     readonly Button _mark = new() { Text = "Mark", AutoSize = true, Enabled = false };
-    readonly Button _logs = new() { Text = "Open log folder", AutoSize = true };
     readonly Button _graphs = new() { Text = "Graphs", AutoSize = true };
+    readonly ToolStripButton _logs = new("Open log folder");
+    readonly ToolStripButton _update = new("Check for update");
+    readonly ToolStripButton _firewall = new("Fix firewall");
+    readonly ToolStripButton _help = new("Help");
+    HelpForm? _helpForm;
     GraphForm? _graphForm;
     RadioMonitor? _graphSource;   // kept after disconnect so the graphs can still be read
     readonly CheckBox _keyOnly = new() { Text = "Key meters only", Checked = true, AutoSize = true };
@@ -148,7 +61,7 @@ sealed class MainForm : Form
 
         var bar = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, Padding = new Padding(4) };
         var label = new Label { Text = "Radio IP address:", AutoSize = true, Margin = new Padding(3, 8, 3, 0) };
-        bar.Controls.AddRange([label, _address, _connect, _find, _mark, _graphs, _logs, _keyOnly, _autoScroll]);
+        bar.Controls.AddRange([label, _address, _connect, _find, _mark, _graphs, _keyOnly, _autoScroll]);
 
         foreach (var (name, width) in new[] { ("Meter", 170), ("Value", 100), ("Unit", 80), ("Min", 90), ("Max", 90), ("Source", 120) })
             _meters.Columns.Add(name, width);
@@ -169,7 +82,6 @@ sealed class MainForm : Form
         Style(_connect, Palette.Green);
         Style(_find, Palette.Blue);
         Style(_mark, Palette.Purple);
-        Style(_logs, Palette.Teal);
         Style(_graphs, Palette.Blue);
 
         var tiles = new TableLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, ColumnCount = 8, RowCount = 1 };
@@ -207,6 +119,10 @@ sealed class MainForm : Form
         layout.Controls.Add(_status, 0, 6);
         Controls.Add(layout);
 
+        Controls.Add(BuildTopBar());   // added after the layout so that it takes the top edge first
+        KeyPreview = true;
+        KeyDown += (_, e) => { if (e.KeyCode == Keys.F1) { ShowHelp(); e.Handled = true; } };
+
         AcceptButton = _connect;
         _address.Text = host ?? _settings.LastHost;
         _status.Text = "Enter the radio's IP address and press Enter.";
@@ -225,7 +141,6 @@ sealed class MainForm : Form
         // Enter normally means Connect/Disconnect; in the note box it must add the note instead.
         _note.Enter += (_, _) => AcceptButton = _addNote;
         _note.Leave += (_, _) => AcceptButton = _connect;
-        _logs.Click += (_, _) => OpenLogs();
         _graphs.Click += (_, _) => ShowGraphs();
         _keyOnly.CheckedChanged += (_, _) => _meters.Items.Clear();
         _autoScroll.CheckedChanged += (_, _) => ScrollToNewest();
@@ -234,15 +149,6 @@ sealed class MainForm : Form
             _address.BackColor == Color.Gold ? SystemColors.Window : Color.Gold;
         Shown += async (_, _) => { _address.Focus(); await FindAsync(); };
         FormClosing += OnClosing;
-    }
-
-    void ShowGraphs()
-    {
-        if (_graphForm == null || _graphForm.IsDisposed) _graphForm = new GraphForm { Icon = Icon };
-        _graphForm.Show();
-        if (_graphForm.WindowState == FormWindowState.Minimized) _graphForm.WindowState = FormWindowState.Normal;
-        _graphForm.Activate();
-        _graphForm.Update(_graphSource?.History() ?? []);
     }
 
     static void Style(Button button, Color fill)
@@ -419,13 +325,13 @@ sealed class MainForm : Form
         ShowTiles(readings, session.Monitor.TxState);
 
         ShowEvents(session.Monitor);
-        if (_graphForm is { IsDisposed: false, Visible: true }) _graphForm.Update(session.Monitor.History());
+        if (_graphForm is { IsDisposed: false, Visible: true }) _graphForm.ShowHistory(session.Monitor.History());
 
         string tx = session.Monitor.TxState;
         long packets = session.Monitor.MeterPackets;
         // Leave the line alone while the user has text selected in it.
         if (_status.SelectionLength == 0) _status.Text = packets == 0 && DateTime.Now - _connectedAt > TimeSpan.FromSeconds(5)
-            ? $"Connected to {_host}, but no meter data. Check that Windows Firewall allows Elenchus."
+            ? $"Connected to {_host}, but no meter data. Press Fix firewall, then reconnect."
             : $"Connected to {_host}   TX state: {(tx == "" ? "no report yet" : tx)}   Meter packets: {packets}";
 
         if (session.Ended) await DisconnectAsync();
@@ -437,9 +343,10 @@ sealed class MainForm : Form
         foreach (var e in monitor.EventsAfter(_lastEvent))
         {
             AddEventRow(e);
-            added = true;
+            added |= e.About is not { Count: > 0 };
         }
         while (_events.Items.Count > 500) _events.Items.RemoveAt(0);
+        // Do not jump away from a note that was just placed higher up the list.
         if (added) ScrollToNewest();
     }
 
@@ -455,7 +362,16 @@ sealed class MainForm : Form
             "note" => Color.Honeydew,
             _ => SystemColors.Window
         };
-        _events.Items.Add(item);   // oldest at the top, newest at the bottom
+        // Oldest at the top, newest at the bottom, except that a note sits under the entry it is about.
+        int place = PlaceFor(e.About);
+        if (place >= 0)
+        {
+            item.Name = e.About!.Max().ToString();
+            item.SubItems[3].Text = "\u21B3 " + e.Text;
+            _events.Items.Insert(place, item);
+            if (_autoScroll.Checked) item.EnsureVisible();
+        }
+        else _events.Items.Add(item);
         _lastEvent = e.Sequence;
 
         // Flag the entries a note refers to.
@@ -463,6 +379,24 @@ sealed class MainForm : Form
             foreach (ListViewItem target in _events.Items)
                 if (target != item && target.Text == number.ToString())
                     target.SubItems[3].Text += $"   [see note #{e.Sequence}]";
+    }
+
+    /// Where an attached note goes: after the last entry it refers to and any notes already
+    /// under it. Returns -1 for everything else, which goes at the end of the list.
+    int PlaceFor(IReadOnlyList<long>? about)
+    {
+        if (about is not { Count: > 0 }) return -1;
+        string target = about.Max().ToString();
+        var block = new HashSet<string> { target };
+        for (int i = 0; i < _events.Items.Count; i++)
+        {
+            if (_events.Items[i].Text != target) continue;
+            int next = i + 1;
+            while (next < _events.Items.Count && block.Contains(_events.Items[next].Name))
+                block.Add(_events.Items[next++].Text);
+            return next;
+        }
+        return -1;   // the entry is no longer listed
     }
 
     List<long> SelectedNumbers() =>
@@ -495,7 +429,7 @@ sealed class MainForm : Form
                 return;
             }
             AddEventRow(new EventEntry(number, now, "note", full, about));
-            ScrollToNewest();
+            if (about.Count == 0) ScrollToNewest();
         }
         _note.Clear();
         _events.SelectedItems.Clear();

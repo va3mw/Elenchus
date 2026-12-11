@@ -3,7 +3,7 @@ using System.Globalization;
 
 namespace Elenchus.App;
 
-/// Pop-out trend graphs for fan speed and temperatures, with transmit periods shaded.
+/// Pop-out trend graphs for RF power, fan speed and temperatures, with transmit periods shaded.
 sealed class GraphForm : Form
 {
     sealed class Plot : Control
@@ -15,6 +15,8 @@ sealed class GraphForm : Form
 
     static readonly Trace[] Traces =
     [
+        new("Forward power", "W", 10, Palette.Green, p => p.Forward),
+        new("Reflected power", "W", 1, Palette.Amber, p => p.Reflected),
         new("Main fan", "RPM", 200, Palette.Blue, p => p.Fan),
         new("FPGA temp", "°C", 10, Palette.Purple, p => p.Fpga),
         new("PA temp", "°C", 10, Palette.Red, p => p.Pa),
@@ -26,9 +28,9 @@ sealed class GraphForm : Form
 
     public GraphForm()
     {
-        Text = "Elenchus: fan and temperature graphs";
-        ClientSize = new Size(760, 600);
-        MinimumSize = new Size(460, 380);
+        Text = "Elenchus: power, fan and temperature graphs";
+        ClientSize = new Size(760, Math.Min(900, Screen.PrimaryScreen?.WorkingArea.Height - 60 ?? 900));
+        MinimumSize = new Size(460, 560);
         StartPosition = FormStartPosition.CenterScreen;
 
         _span.Items.AddRange(["5 minutes", "15 minutes", "60 minutes"]);
@@ -45,7 +47,7 @@ sealed class GraphForm : Form
         Controls.Add(bar);
     }
 
-    public void Update(List<HistoryPoint> points)
+    public void ShowHistory(List<HistoryPoint> points)
     {
         _points = points;
         _plot.Invalidate();

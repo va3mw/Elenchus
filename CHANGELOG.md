@@ -3,6 +3,30 @@
 Version numbers are MAJOR.MINOR.PATCH. While MAJOR is 0 the program is still changing:
 MINOR goes up for new features and PATCH for fixes only.
 
+## 0.11.1 (2026-12-11)
+
+- A typing mistake in a hand-edited `dictionary.json` no longer stops the program from
+  starting. The built-in dictionary is used and the log says why
+- Closing the window while an update is downloading now cancels the update
+- Code tidied up
+
+0.9.0 to 0.11.0 were test builds and were not released.
+
+## 0.11.0 (2026-12-11)
+
+- A bar across the top now holds **Open log folder**, **Check for update**, **Fix firewall**
+  and a new **Help** window (also F1)
+
+## 0.10.0 (2026-12-11)
+
+- **Fix firewall** button: adds the Windows Firewall rule for you, after Windows asks for
+  administrator permission
+- **Check for update** button: downloads the latest release from GitHub, verifies it,
+  installs it and restarts
+- The graph window now also plots forward and reflected RF power
+- The "Transmit started" entry now shows the transmit antenna
+- A note attached to an entry is now listed directly under that entry, not at the bottom
+
 ## 0.8.0 (2026-12-11)
 
 - Antenna tuner (ATU) status is logged at connect and on every change, with a warning for a

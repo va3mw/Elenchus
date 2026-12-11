@@ -8,5 +8,3 @@ foreach (var e in session.Monitor.EventsAfter(0)) Console.WriteLine($"[{e.Severi
 var history = session.Monitor.History();
 Console.WriteLine($"history: {history.Count} points, {history.Count(p => p.Tx)} in transmit, last {history.LastOrDefault()}");
 await session.DisposeAsync();
-new Settings { LastHost = "10.0.0.9" }.Save();
-Console.WriteLine("remembered: " + Settings.Load().LastHost);
