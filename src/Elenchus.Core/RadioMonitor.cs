@@ -103,7 +103,8 @@ public class RadioMonitor
         else if (status.StartsWith("atu ")) Atu(status);
         else if (status.StartsWith("slice ")) Slice(status);
         else if (status.StartsWith("client ")) Client(status);
-        else if (status.StartsWith("transmit "))
+        // "transmit band N" is the stored setting for some other band, not what is in force now.
+        else if (status.StartsWith("transmit ") && !status.StartsWith("transmit band "))
         {
             foreach (var (key, value) in Protocol.KeyValues(status)) _transmit[key] = value;
             _txAntenna = _transmit.GetValueOrDefault("tx_antenna", _txAntenna);
