@@ -31,6 +31,7 @@ sealed partial class MainForm
             (_, _) => { if (Installation.Install(this)) Close(); });
         var remove = new ToolStripMenuItem("Remove from this computer...", null,
             (_, _) => { if (Installation.Remove(this)) Close(); });
+        var cleanUp = new ToolStripMenuItem("Clean up logs...", null, (_, _) => ShowLogCleanup());
         var about = new ToolStripMenuItem("About", null, (_, _) => ShowAbout());
         var celsius = new ToolStripMenuItem("Celsius (\u00B0C)", null, (_, _) => SetFahrenheit(false));
         var fahrenheit = new ToolStripMenuItem("Fahrenheit (\u00B0F)", null, (_, _) => SetFahrenheit(true));
@@ -41,9 +42,43 @@ sealed partial class MainForm
             celsius.Checked = !Temperature.Fahrenheit;
             fahrenheit.Checked = Temperature.Fahrenheit;
         };
-        _help.DropDownItems.AddRange(new ToolStripItem[] { guide, new ToolStripSeparator(), units, install, remove,
+        _help.DropDownItems.AddRange(new ToolStripItem[] { guide, new ToolStripSeparator(), units, cleanUp, install, remove,
             new ToolStripSeparator(), about });
         _help.DropDownOpening += (_, _) => remove.Enabled = Installation.IsInstalled;
+    }
+
+    /// At start, offers to tidy the logs: weekly while they are large, otherwise monthly once
+    /// there is something older than 30 days.
+    async Task RemindAboutLogsAsync()
+    {
+        try
+        {
+            var (total, old) = await Task.Run(() => (LogCleanup.TotalBytes(_logRoot),
+                LogCleanup.Older(LogCleanup.Sessions(_logRoot), LogCleanup.KeepDays).Count));
+            if (IsDisposed) return;
+            double days = (DateTime.Now - _settings.LastLogReminder).TotalDays;
+            if (!(total >= LogCleanup.Large && days >= 7) && !(old > 0 && days >= 30)) return;
+            _settings.LastLogReminder = DateTime.Now;
+            _settings.Save();
+            ShowLogCleanup();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            _status.Text = $"Could not check the log folder: {e.Message}";
+        }
+    }
+
+    void ShowLogCleanup()
+    {
+        try
+        {
+            using var form = new LogCleanupForm(_logRoot, _session?.LogDirectory) { Icon = Icon };
+            form.ShowDialog(this);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            MessageBox.Show(this, $"Could not read the log folder: {e.Message}", "Clean up logs");
+        }
     }
 
     void SetFahrenheit(bool fahrenheit)

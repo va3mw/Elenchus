@@ -58,7 +58,7 @@ sealed class HelpForm : Form
         Item("Check for update", "Looks for a newer release and installs it if you agree.");
         Item("Fix firewall", "Adds the Windows Firewall rule needed for meter data.");
         Item("Report new codes", "Sends codes Elenchus does not know to the author, as a GitHub issue.");
-        Item("Help", "A menu: this guide (F1), temperature units, install, remove and About.");
+        Item("Help", "A menu: this guide (F1), temperature units, log cleanup, install, remove and About.");
 
         Heading("Installing it");
         Paragraph("Help, then Install on this computer, copies Elenchus to your Windows account and adds a " +
@@ -93,6 +93,11 @@ sealed class HelpForm : Form
         Heading("No meter data? (readings show n/a)");
         Paragraph("Press Fix firewall, approve the Windows prompt, then disconnect and connect again. " +
               "Your network must be set to Private in Windows.");
+
+        Heading("Keeping logs under control");
+        Paragraph("Elenchus offers to tidy up when the logs pass 500 MB, or once a month when some are over " +
+              "30 days old. You can zip old logs into the archive folder or delete them. Nothing happens " +
+              "without your say-so. Help, then Clean up logs, does it any time.");
 
         Heading("Before you share logs");
         Paragraph("Logs can contain your IP addresses, radio serial number, callsign and location. " +

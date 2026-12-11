@@ -151,7 +151,7 @@ sealed partial class MainForm : Form
         _timer.Tick += (_, _) => RefreshView();
         _flash.Tick += (_, _) => _address.BackColor =
             _address.BackColor == Color.Gold ? SystemColors.Window : Color.Gold;
-        Shown += async (_, _) => { _address.Focus(); await FindAsync(); };
+        Shown += async (_, _) => { _address.Focus(); await RemindAboutLogsAsync(); await FindAsync(); };
         FormClosing += OnClosing;
     }
 

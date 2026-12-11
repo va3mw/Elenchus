@@ -3,6 +3,11 @@
 Version numbers are MAJOR.MINOR.PATCH. While MAJOR is 0 the program is still changing:
 MINOR goes up for new features and PATCH for fixes only.
 
+## 0.15.0 (2026-12-11)
+
+- **Clean up logs**: zip old session logs into an archive folder, or delete them. Elenchus
+  offers this when the logs pass 500 MB, or monthly when some are over 30 days old
+
 ## 0.14.0 (2026-12-11)
 
 - **Install on this computer**: a desktop shortcut, a **Flex Radio** folder in the Start
