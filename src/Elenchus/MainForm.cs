@@ -24,6 +24,7 @@ sealed partial class MainForm : Form
     readonly ToolStripButton _update = new("Check for update");
     readonly ToolStripButton _firewall = new("Fix firewall");
     readonly ToolStripButton _help = new("Help");
+    readonly ToolStripButton _about = new("About");
     HelpForm? _helpForm;
     GraphForm? _graphForm;
     RadioMonitor? _graphSource;   // kept after disconnect so the graphs can still be read

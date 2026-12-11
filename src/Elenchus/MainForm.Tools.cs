@@ -2,7 +2,7 @@ using System.Diagnostics;
 
 namespace Elenchus.App;
 
-/// The top bar (log folder, update, firewall, help) and the pop-out windows.
+/// The top bar (log folder, update, firewall, help, about) and the pop-out windows.
 sealed partial class MainForm
 {
     ToolStrip BuildTopBar()
@@ -13,13 +13,21 @@ sealed partial class MainForm
             BackColor = Color.White
         };
         bar.Items.AddRange(new ToolStripItem[] { _logs, new ToolStripSeparator(), _update, new ToolStripSeparator(),
-            _firewall, new ToolStripSeparator(), _help });
+            _firewall, new ToolStripSeparator(), _help, new ToolStripSeparator(), _about });
         _logs.Click += (_, _) => OpenLogs();
         _update.Click += async (_, _) => await UpdateAsync();
         _firewall.Click += async (_, _) => await FixFirewallAsync();
         _help.Click += (_, _) => ShowHelp();
+        _about.Click += (_, _) => ShowAbout();
         return bar;
     }
+
+    void ShowAbout() => MessageBox.Show(this,
+        $"Elenchus {AppInfo.Version}\nFlexRadio diagnostics\n\n" +
+        "Author: Michael Walker, VA3MW (and Claude)\n\n" +
+        "An independent amateur radio project, not an official FlexRadio product.\n\n" +
+        Updater.ProjectPage,
+        "About Elenchus");
 
     async Task UpdateAsync()
     {
