@@ -3,8 +3,11 @@
 Version numbers are MAJOR.MINOR.PATCH. While MAJOR is 0 the program is still changing:
 MINOR goes up for new features and PATCH for fixes only.
 
-## 0.16.1 (2026-12-11)
+## 0.17.0 (2026-12-11)
 
+- Set your own **power alarm limits** under Help
+- The reflected power alarm now starts at 15% (was 30%). The limits are now program settings,
+  not dictionary entries
 - The note box now says how to attach a note to a log entry
 
 ## 0.16.0 (2026-12-11)

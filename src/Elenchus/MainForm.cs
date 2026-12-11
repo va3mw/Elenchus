@@ -123,6 +123,8 @@ sealed partial class MainForm : Form
         Controls.Add(layout);
 
         Temperature.Fahrenheit = _settings.Fahrenheit;
+        AlarmLimits.PowerDropPercent = _settings.PowerDropPercent;
+        AlarmLimits.ReflectedRisePercent = _settings.ReflectedRisePercent;
         Controls.Add(BuildTopBar());   // added after the layout so that it takes the top edge first
         KeyPreview = true;
         KeyDown += (_, e) => { if (e.KeyCode == Keys.F1) { ShowHelp(); e.Handled = true; } };

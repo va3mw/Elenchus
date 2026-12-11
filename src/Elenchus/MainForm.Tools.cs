@@ -31,6 +31,7 @@ sealed partial class MainForm
             (_, _) => { if (Installation.Install(this)) Close(); });
         var remove = new ToolStripMenuItem("Remove from this computer...", null,
             (_, _) => { if (Installation.Remove(this)) Close(); });
+        var limits = new ToolStripMenuItem("Power alarm limits...", null, (_, _) => ShowAlarmLimits());
         var cleanUp = new ToolStripMenuItem("Clean up logs...", null, (_, _) => ShowLogCleanup());
         var about = new ToolStripMenuItem("About", null, (_, _) => ShowAbout());
         var celsius = new ToolStripMenuItem("Celsius (\u00B0C)", null, (_, _) => SetFahrenheit(false));
@@ -42,7 +43,7 @@ sealed partial class MainForm
             celsius.Checked = !Temperature.Fahrenheit;
             fahrenheit.Checked = Temperature.Fahrenheit;
         };
-        _help.DropDownItems.AddRange(new ToolStripItem[] { guide, new ToolStripSeparator(), units, cleanUp, install, remove,
+        _help.DropDownItems.AddRange(new ToolStripItem[] { guide, new ToolStripSeparator(), units, limits, cleanUp, install, remove,
             new ToolStripSeparator(), about });
         _help.DropDownOpening += (_, _) => remove.Enabled = Installation.IsInstalled;
     }
@@ -79,6 +80,15 @@ sealed partial class MainForm
         {
             MessageBox.Show(this, $"Could not read the log folder: {e.Message}", "Clean up logs");
         }
+    }
+
+    void ShowAlarmLimits()
+    {
+        using var form = new AlarmLimitsForm { Icon = Icon };
+        if (form.ShowDialog(this) != DialogResult.OK) return;
+        AlarmLimits.PowerDropPercent = _settings.PowerDropPercent = form.PowerDropPercent;
+        AlarmLimits.ReflectedRisePercent = _settings.ReflectedRisePercent = form.ReflectedRisePercent;
+        _settings.Save();
     }
 
     void SetFahrenheit(bool fahrenheit)

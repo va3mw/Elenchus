@@ -7,6 +7,8 @@ public class Settings
 {
     public string LastHost { get; set; } = "";
     public bool Fahrenheit { get; set; }
+    public int PowerDropPercent { get; set; } = AlarmLimits.Default;
+    public int ReflectedRisePercent { get; set; } = AlarmLimits.Default;
     public DateTime LastLogReminder { get; set; }
 
     static string FilePath => Path.Combine(

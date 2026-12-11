@@ -13,9 +13,6 @@ public class KnownCodes
     public const string Shipped = "dictionary.json", Users = "dictionary.user.json", Previous = "dictionary.previous.json";
 
     public double SwrAlarm { get; private set; } = 2.5;
-    /// Percentages that raise the power alarms. Zero turns one off.
-    public double PowerDropPercent { get; private set; } = 15;
-    public double ReflectedRisePercent { get; private set; } = 30;
     public Dictionary<string, string> Messages { get; } = new(StringComparer.OrdinalIgnoreCase);
     public Dictionary<string, string> InterlockStates { get; } = new();
     public Dictionary<string, string> InterlockReasons { get; } = new();
@@ -29,8 +26,6 @@ public class KnownCodes
     class Layer
     {
         public double? SwrAlarm { get; set; }
-        public double? PowerDropPercent { get; set; }
-        public double? ReflectedRisePercent { get; set; }
         public Dictionary<string, string>? Messages { get; set; }
         public Dictionary<string, string>? InterlockStates { get; set; }
         public Dictionary<string, string>? InterlockReasons { get; set; }
@@ -87,15 +82,13 @@ public class KnownCodes
     {
         if (Read(Path.Combine(folder, Shipped), out _) is not { } shipped) return;
         var extra = Difference(shipped, BuiltIn());
-        if (extra is { SwrAlarm: null, PowerDropPercent: null, ReflectedRisePercent: null } && !extra.Sections.Any(s => s.Entries.Count > 0)) return;
+        if (extra.SwrAlarm == null && !extra.Sections.Any(s => s.Entries.Count > 0)) return;
 
         string path = Path.Combine(folder, Users);
         var mine = Read(path, out string? problem);
         if (problem != null) return;   // never rewrite a file that cannot be read
         mine ??= new Layer();
         mine.SwrAlarm ??= extra.SwrAlarm;
-        mine.PowerDropPercent ??= extra.PowerDropPercent;
-        mine.ReflectedRisePercent ??= extra.ReflectedRisePercent;
         mine.Messages = Union(extra.Messages, mine.Messages);
         mine.InterlockStates = Union(extra.InterlockStates, mine.InterlockStates);
         mine.InterlockReasons = Union(extra.InterlockReasons, mine.InterlockReasons);
@@ -128,8 +121,6 @@ public class KnownCodes
     void Apply(Layer layer)
     {
         SwrAlarm = layer.SwrAlarm ?? SwrAlarm;
-        PowerDropPercent = layer.PowerDropPercent ?? PowerDropPercent;
-        ReflectedRisePercent = layer.ReflectedRisePercent ?? ReflectedRisePercent;
         foreach (var (section, entries) in layer.Sections)
         {
             var target = section switch { "messages" => Messages, "interlockStates" => InterlockStates, _ => InterlockReasons };
@@ -157,8 +148,6 @@ public class KnownCodes
         return new Layer
         {
             SwrAlarm = layer.SwrAlarm != builtIn.SwrAlarm ? layer.SwrAlarm : null,
-            PowerDropPercent = layer.PowerDropPercent != builtIn.PowerDropPercent ? layer.PowerDropPercent : null,
-            ReflectedRisePercent = layer.ReflectedRisePercent != builtIn.ReflectedRisePercent ? layer.ReflectedRisePercent : null,
             Messages = Section("messages"),
             InterlockStates = Section("interlockStates"),
             InterlockReasons = Section("interlockReasons")
