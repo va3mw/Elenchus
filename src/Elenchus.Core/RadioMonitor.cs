@@ -30,7 +30,7 @@ public class RadioMonitor
     readonly Dictionary<string, GuiClient> _clients = new();
     string _interlockTimeout = "";
     readonly PowerWatch _watch = new();
-    string _txUsedAntenna = "", _alarmSinceTick = "";
+    string _txUsedAntenna = "", _txUsedMode = "", _alarmSinceTick = "";
     bool _onAir;
     string _txSource = "";
     long _txStarted;
@@ -144,8 +144,10 @@ public class RadioMonitor
             _txSource = kv.GetValueOrDefault("source", "");
             _txStarted = Environment.TickCount64;
             _txWorst.Clear();
-            string antennaUsed = _txUsedAntenna = TxAntenna(kv.GetValueOrDefault("tx_client_handle", ""));
-            _rec.Event("info", $"Transmit started{(_txSource == "" ? "" : ", source " + _txSource)}, antenna {antennaUsed}", capture: false);
+            string client = kv.GetValueOrDefault("tx_client_handle", "");
+            string antennaUsed = _txUsedAntenna = TxAntenna(client);
+            _txUsedMode = TxMode(client);
+            _rec.Event("info", $"Transmit started{(_txSource == "" ? "" : ", source " + _txSource)}, antenna {antennaUsed}, mode {_txUsedMode}", capture: false);
         }
         else if (_onAir && state is not ("TRANSMITTING" or "PTT_REQUESTED"))
         {
@@ -219,7 +221,7 @@ public class RadioMonitor
 
         double seconds = (Environment.TickCount64 - _txStarted) / 1000.0;
         string head = string.Create(CultureInfo.InvariantCulture,
-            $"Transmit ended{(_txSource == "" ? "" : ", source " + _txSource)}, {seconds:0.0} s");
+            $"Transmit ended{(_txSource == "" ? "" : ", source " + _txSource)}, mode {_txUsedMode}, {seconds:0.0} s");
         return head + ": " + string.Join(", ",
             Item("peak power", "FWDPWR", "0.0", " W", dbm => Math.Pow(10, (dbm - 30) / 10)),
             Item("max SWR", "SWR", "0.00"),
@@ -300,11 +302,18 @@ public class RadioMonitor
 
     /// The antenna of the transmit slice. With several clients (multiFLEX) each may have its
     /// own, so prefer the one belonging to the client that is transmitting.
-    string TxAntenna(string client)
+    string TxAntenna(string client) =>
+        TxSliceField(client, "txant") ?? (_txAntenna == "" ? "n/a" : _txAntenna);
+
+    /// The mode (USB, CW, DIGU and so on) of the same slice.
+    string TxMode(string client) =>
+        TxSliceField(client, "mode") ?? _transmit.GetValueOrDefault("tx_slice_mode", "n/a");
+
+    string? TxSliceField(string client, string key)
     {
-        var transmit = _slices.Values.Where(s => s.GetValueOrDefault("tx") == "1" && s.ContainsKey("txant")).ToList();
+        var transmit = _slices.Values.Where(s => s.GetValueOrDefault("tx") == "1" && s.ContainsKey(key)).ToList();
         var slice = transmit.FirstOrDefault(s => s.GetValueOrDefault("client_handle") == client) ?? transmit.FirstOrDefault();
-        return slice?["txant"] ?? (_txAntenna == "" ? "n/a" : _txAntenna);
+        return slice?[key];
     }
 
     /// Logs the antenna tuner state at connect and on every change.
