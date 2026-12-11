@@ -2,10 +2,11 @@ using System.Text.Json;
 
 namespace Elenchus;
 
-/// Remembers the last radio address between runs.
+/// Remembers the last radio address and the temperature unit between runs.
 public class Settings
 {
     public string LastHost { get; set; } = "";
+    public bool Fahrenheit { get; set; }
 
     static string FilePath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData, Environment.SpecialFolderOption.Create),

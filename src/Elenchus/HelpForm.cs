@@ -58,8 +58,12 @@ sealed class HelpForm : Form
         Item("Check for update", "Looks for a newer release and installs it if you agree.");
         Item("Fix firewall", "Adds the Windows Firewall rule needed for meter data.");
         Item("Report new codes", "Sends codes Elenchus does not know to the author, as a GitHub issue.");
-        Item("Help (F1)", "This window.");
-        Item("About", "Version and author.");
+        Item("Help", "A menu: this guide (F1), temperature units, install, remove and About.");
+
+        Heading("Installing it");
+        Paragraph("Help, then Install on this computer, copies Elenchus to your Windows account and adds a " +
+              "desktop shortcut and a Flex Radio folder in the Start menu. No administrator rights are needed. " +
+              "To remove it, use Help, the Start menu's Uninstall Elenchus, or Windows' list of installed apps.");
 
         Heading("Main window");
         Item("Connect", "Connects to, or disconnects from, the radio.");

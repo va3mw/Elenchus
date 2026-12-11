@@ -2,7 +2,7 @@ using System.Diagnostics;
 
 namespace Elenchus.App;
 
-/// The top bar (log folder, update, firewall, help, about) and the pop-out windows.
+/// The top bar (log folder, update, firewall, report, help menu) and the pop-out windows.
 sealed partial class MainForm
 {
     ToolStrip BuildTopBar()
@@ -14,15 +14,51 @@ sealed partial class MainForm
         };
         bar.Items.AddRange(new ToolStripItem[] { _logs, new ToolStripSeparator(), _update, new ToolStripSeparator(),
             _firewall, new ToolStripSeparator(), _report,
-            new ToolStripSeparator(), _help, new ToolStripSeparator(), _about });
+            new ToolStripSeparator(), _help });
         _logs.Click += (_, _) => OpenLogs();
         _update.Click += async (_, _) => await UpdateAsync();
         _firewall.Click += async (_, _) => await FixFirewallAsync();
         _report.Click += (_, _) => ShowReport();
-        _help.Click += (_, _) => ShowHelp();
-        _about.Click += (_, _) => ShowAbout();
+        BuildHelpMenu();
         CountFindings();
         return bar;
+    }
+
+    void BuildHelpMenu()
+    {
+        var guide = new ToolStripMenuItem("User guide", null, (_, _) => ShowHelp()) { ShortcutKeyDisplayString = "F1" };
+        var install = new ToolStripMenuItem("Install on this computer...", null,
+            (_, _) => { if (Installation.Install(this)) Close(); });
+        var remove = new ToolStripMenuItem("Remove from this computer...", null,
+            (_, _) => { if (Installation.Remove(this)) Close(); });
+        var about = new ToolStripMenuItem("About", null, (_, _) => ShowAbout());
+        var celsius = new ToolStripMenuItem("Celsius (\u00B0C)", null, (_, _) => SetFahrenheit(false));
+        var fahrenheit = new ToolStripMenuItem("Fahrenheit (\u00B0F)", null, (_, _) => SetFahrenheit(true));
+        var units = new ToolStripMenuItem("Temperature units");
+        units.DropDownItems.AddRange(new ToolStripItem[] { celsius, fahrenheit });
+        units.DropDownOpening += (_, _) =>
+        {
+            celsius.Checked = !Temperature.Fahrenheit;
+            fahrenheit.Checked = Temperature.Fahrenheit;
+        };
+        _help.DropDownItems.AddRange(new ToolStripItem[] { guide, new ToolStripSeparator(), units, install, remove,
+            new ToolStripSeparator(), about });
+        _help.DropDownOpening += (_, _) => remove.Enabled = Installation.IsInstalled;
+    }
+
+    void SetFahrenheit(bool fahrenheit)
+    {
+        Temperature.Fahrenheit = _settings.Fahrenheit = fahrenheit;
+        _settings.Save();
+        // Redraw what is on screen, which may be from a connection that has since closed.
+        _meters.Items.Clear();
+        if (_graphSource != null)
+        {
+            var readings = Readings(_graphSource);
+            ShowMeters(readings);
+            if (_session != null) ShowTiles(readings, _session.Monitor.TxState);
+        }
+        if (_graphForm is { IsDisposed: false }) _graphForm.ShowHistory(_graphSource?.History() ?? []);
     }
 
     /// Shows on the button how many codes are waiting to be reported.

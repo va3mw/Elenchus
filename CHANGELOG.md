@@ -3,6 +3,13 @@
 Version numbers are MAJOR.MINOR.PATCH. While MAJOR is 0 the program is still changing:
 MINOR goes up for new features and PATCH for fixes only.
 
+## 0.14.0 (2026-12-11)
+
+- **Install on this computer**: a desktop shortcut, a **Flex Radio** folder in the Start
+  menu and an entry in Windows' installed apps, with a matching remove option
+- **Help** is now a menu holding the guide, install, remove and About
+- Temperatures in **Celsius or Fahrenheit** (Help, then Temperature units)
+
 ## 0.13.0 (2026-12-11)
 
 - **Report new codes** button: sends unknown codes, and alarms you have added, to the author
