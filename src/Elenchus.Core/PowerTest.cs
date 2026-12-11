@@ -58,6 +58,14 @@ public class PowerTest
     readonly GuiClient _client;
     readonly Dictionary<string, string> _original = new();
     string? _tunePower;
+    /// SWR measured at the low setting, by band, to compare the high setting against.
+    readonly Dictionary<string, double> _lowSwr = new();
+
+    /// A rise this large during a carrier means the load is changing, most likely failing.
+    public const double SwrRise = 0.3;
+    /// Set when SWR rose. Nothing more will be transmitted.
+    public bool Ended { get; private set; }
+    const string EndedText = "The test has ended because SWR rose. Check or replace the dummy load, then start again.";
 
     public string Antenna { get; }
     public int Seconds { get; init; } = 10;
@@ -117,6 +125,7 @@ public class PowerTest
     /// Moves to a band without transmitting. Returns why it could not, or null.
     public async Task<string?> PrepareAsync(double mhz)
     {
+        if (Ended) return EndedText;
         var now = Now;
         if (now.Transmitting) return "The radio is transmitting. Stop it first.";
         if (now.TxSliceNumber is not { } slice || now.TxSlice == null) return "There is no transmit slice.";
@@ -154,6 +163,8 @@ public class PowerTest
     {
         StepResult Result(string outcome, string detail) => new(band.Name, mhz, setting, outcome, detail);
 
+        if (Ended) return Result("NOT RUN", EndedText);
+
         // Tune power is remembered per band, so note it after the band change, to put it back.
         _tunePower ??= Now.Transmit.GetValueOrDefault("tunepower", "");
         await _radio.SendAsync($"transmit set tunepower={setting}");
@@ -187,7 +198,9 @@ public class PowerTest
             var clock = System.Diagnostics.Stopwatch.StartNew();
             long packets = Now.MeterPackets;
             double packetsAt = 0;
-            int highSwr = 0;
+            int highSwr = 0, rising = 0;
+            var firstSwr = new List<double>();
+            double? usualSwr = setting == HighSetting && _lowSwr.TryGetValue(band.Name, out var low) ? low : null;
             while (clock.Elapsed.TotalSeconds < Seconds)
             {
                 await Task.Delay(100, CancellationToken.None);
@@ -196,9 +209,23 @@ public class PowerTest
                 progress?.Report((s, Math.Max(0, Seconds - at)));
                 if (s.MeterPackets != packets) (packets, packetsAt) = (s.MeterPackets, at);
                 highSwr = s.Swr >= SwrLimit && s.Forward >= 1 ? highSwr + 1 : 0;
+                // Compare with this band at low power, or else with the start of this carrier.
+                if (at >= 0.5 && s.Forward >= 1 && s.Swr is { } swr)
+                {
+                    if (firstSwr.Count < 5) firstSwr.Add(swr);
+                    double? basis = usualSwr ?? (firstSwr.Count == 5 ? Median(firstSwr.Select(v => (double?)v)) : null);
+                    rising = basis is { } b && swr - b >= SwrRise - 0.001 ? rising + 1 : 0;
+                    if (rising >= 3) usualSwr = basis;
+                }
 
                 if (stop.IsCancellationRequested) (outcome, detail) = ("STOPPED", "Stopped by the operator.");
                 else if (s.Interlock == "TX_FAULT" || s.Reason.Contains("FAULT")) (outcome, detail) = ("FAULT", $"Radio fault: {s.Reason}");
+                else if (rising >= 3)
+                {
+                    Ended = true;
+                    (outcome, detail) = ("SWR RISING", string.Create(CultureInfo.InvariantCulture,
+                        $"SWR rose from {usualSwr:0.00} to {s.Swr:0.00}. The dummy load may be failing, so the test was ended."));
+                }
                 else if (highSwr >= 3) (outcome, detail) = ("HIGH SWR", string.Create(CultureInfo.InvariantCulture, $"SWR {s.Swr:0.00}, so the test was stopped. Check the dummy load."));
                 else if (at - packetsAt > 1.5) (outcome, detail) = ("NO METERS", "Meter data stopped, so the power could not be watched.");
                 else if (!s.Transmitting) (outcome, detail) = ("INTERRUPTED", "Transmit ended early.");
@@ -219,6 +246,7 @@ public class PowerTest
         if (outcome == "OK" && samples.Count == 0) (outcome, detail) = ("NO METERS", "No readings were received.");
 
         double? Typical(Func<RadioState, double?> pick) => Median(samples.Select(pick));
+        if (setting == LowSetting && outcome == "OK" && Typical(s => s.Swr) is { } quiet) _lowSwr[band.Name] = quiet;
         var volts = samples.Select(s => s.PaVolts).OfType<double>().ToList();
         return new StepResult(band.Name, mhz, setting, outcome, detail.Trim(),
             Typical(s => s.Forward), Typical(s => s.Reflected), Typical(s => s.Swr),

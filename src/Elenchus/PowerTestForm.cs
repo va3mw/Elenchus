@@ -81,6 +81,8 @@ sealed class PowerTestForm : Form
     PowerTest? _run;
     CancellationTokenSource? _cancel;
     bool _busy, _closeAfter, _restored, _reported;
+    DateTime _started;
+    string _saved = "";
 
     public PowerTestForm(Session session)
     {
@@ -223,6 +225,7 @@ sealed class PowerTestForm : Form
                 _setup.Enabled = true;
                 return;
             }
+            _started = DateTime.Now;
             _setup.Visible = false;
             _testing.Visible = true;
             _bands.Items[0].Selected = true;
@@ -293,11 +296,16 @@ sealed class PowerTestForm : Form
                 _results.Add(result);
                 _bands.Items[index].SubItems[column].Text = Describe(result);
                 passed = result.Passed || result.Outcome == "PRACTICE";
+                Save();
+                if (result.Outcome == "SWR RISING")
+                    MessageBox.Show(this, result.Detail, Title, MessageBoxButtons.OK, MessageBoxIcon.Stop);
                 if (result.Outcome == "STILL TRANSMITTING")
                     MessageBox.Show(this, result.Detail, Title, MessageBoxButtons.OK, MessageBoxIcon.Stop);
             }
             _bands.Items[index].BackColor = passed ? Color.Honeydew : Color.MistyRose;
-            Say(passed ? $"{band.Name} done. Pick the next band." : $"{band.Name} stopped: {_results[^1].Detail}");
+            Say(passed ? $"{band.Name} done. Pick the next band."
+                : _run.Ended ? "Test ended: SWR rose. Check the dummy load. Press Report."
+                : $"{band.Name} stopped: {_results[^1].Detail}");
             if (passed && index + 1 < TestBand.All.Length) _bands.Items[index + 1].Selected = true;
         }
         catch (OperationCanceledException) { Say("Stopped."); }
@@ -314,6 +322,7 @@ sealed class PowerTestForm : Form
             _cancel.Dispose();
             _cancel = null;
             Busy(false);
+            if (_run.Ended) _test.Enabled = _skip.Enabled = false;
             if (_closeAfter) { _closeAfter = false; Close(); }
         }
     }
@@ -347,20 +356,36 @@ sealed class PowerTestForm : Form
         _bands.Items[index].SubItems[3].Text = "";
         _bands.Items[index].BackColor = SystemColors.Window;
         _reported = false;
+        if (_results.Count > 0) Save();
         if (index + 1 < TestBand.All.Length) _bands.Items[index + 1].Selected = true;
+    }
+
+    string ReportText()
+    {
+        var details = new TestReportDetails(_ticket.Text.Trim(), _run!.Antenna, Rating, _maximum, (double)_lowVolts.Value, _run.Practice);
+        return TestReport.Write(details, _info, AppInfo.Version, _started, _results, _skipped);
+    }
+
+    /// Kept up to date after every band, so a test can be read again even if this window or the
+    /// program closes unexpectedly.
+    void Save()
+    {
+        if (_run == null) return;
+        string logRoot = Path.GetDirectoryName(_session.LogDirectory)!;
+        string file = TestHistory.FileFor(logRoot, _started, _info.GetValueOrDefault("chassis_serial", ""), _run.Practice);
+        try { TestHistory.Save(file, ReportText()); _saved = file; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            _saved = "";
+            Say($"Could not save the report: {e.Message}");
+        }
     }
 
     void ShowReport()
     {
         if (_run == null) return;
-        string ticket = _ticket.Text.Trim();
-        var details = new TestReportDetails(ticket, _run.Antenna, Rating, _maximum, (double)_lowVolts.Value, _run.Practice);
-        string text = TestReport.Write(details, _info, AppInfo.Version, DateTime.Now, _results, _skipped);
-
-        string safe = new(ticket.Where(char.IsLetterOrDigit).ToArray());
-        string file = Path.Combine(_session.LogDirectory, $"power-test-{safe}.txt");
-        try { File.WriteAllText(file, text); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { file = ""; }
+        Save();
+        string text = ReportText();
 
         using var form = new Form
         {
@@ -378,7 +403,7 @@ sealed class PowerTestForm : Form
             try { Clipboard.SetText(box.Text); copy.Text = "Copied. Paste it into your ticket."; }
             catch (System.Runtime.InteropServices.ExternalException) { copy.Text = "Clipboard busy. Press again."; }
         };
-        var saved = new Label { Dock = DockStyle.Bottom, AutoSize = true, Text = file == "" ? "" : $"Also saved as {file}" };
+        var saved = new Label { Dock = DockStyle.Bottom, AutoSize = true, Text = _saved == "" ? "Could not save a copy." : $"Saved as {_saved}" };
         form.Controls.Add(box);
         form.Controls.Add(saved);
         form.Controls.Add(copy);
