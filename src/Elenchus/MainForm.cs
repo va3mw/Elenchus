@@ -32,7 +32,7 @@ sealed partial class MainForm : Form
     RadioMonitor? _graphSource;   // kept after disconnect so the graphs can still be read
     readonly CheckBox _keyOnly = new() { Text = "Key meters only", Checked = true, AutoSize = true };
     readonly CheckBox _autoScroll = new() { Text = "Auto-scroll events", Checked = true, AutoSize = true };
-    readonly TextBox _note = new() { Dock = DockStyle.Fill, Enabled = false, MaxLength = 1000, PlaceholderText = "Type a comment for the log and press Enter" };
+    readonly TextBox _note = new() { Dock = DockStyle.Fill, Enabled = false, MaxLength = 1000, PlaceholderText = "Highlight Log Entry and type a note you wish to associate" };
     readonly Label _noteLabel = new() { Text = "Note:", AutoSize = true, Anchor = AnchorStyles.Left };
     readonly Button _addNote = new() { Text = "Add note", AutoSize = true, Enabled = false };
     string? _logDirectory;
