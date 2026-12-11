@@ -55,6 +55,7 @@ the connection. It never keys the transmitter or changes a setting.
 | Top bar | Report new codes | Shows unknown codes and your own additions, to send as a GitHub issue |
 | Help menu | User guide (or F1) | Opens a short guide |
 | Help menu | Temperature units | Celsius or Fahrenheit on screen and in new transmit summaries |
+| Help menu | Clean up logs | Zips or deletes old session logs, after asking |
 | Help menu | Install on this computer | Installs for your account, with shortcuts, after asking |
 | Help menu | Remove from this computer | Uninstalls it, after asking |
 | Help menu | About | Version and author |
@@ -142,6 +143,11 @@ Each connection gets its own folder under `Documents\Elenchus\logs`:
 - `traffic.log`: every API line sent and received
 - `meters.csv`: last, minimum and maximum per meter, each second
 - `meter-definitions.csv`: what the radio says each meter is
+
+**Keeping them under control:** Elenchus offers to tidy up when the logs pass 500 MB (asking
+at most weekly), or once a month when some are more than 30 days old. **Zip them** moves old
+sessions to `logs\archive\<year-month>`. **Delete them** removes them for good and leaves the
+archives alone. **Help**, then **Clean up logs**, does the same at any time.
 
 > **Before you post a log publicly,** check it. Logs can contain your IP addresses, radio
 > serial number, callsign and location.
