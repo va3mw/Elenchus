@@ -58,7 +58,7 @@ signed, so Windows SmartScreen may warn you the first time.
 1. Start `Elenchus.exe`.
 2. Type your radio's IP address and press Enter, or pick a radio from the list.
    Your last address is remembered.
-3. If Windows Firewall asks, allow it on private networks, or meter data may not arrive.
+3. If Windows Firewall asks, allow it on private networks. See [Firewall rule](#firewall-rule).
 4. Operate as usual. Press **Mark** when something looks wrong.
 
 **Find radios** listens for the radio's broadcast and also tries TCP port 4992 across your
@@ -70,6 +70,30 @@ first to attach the note to them.
 
 **Copying:** select entries (Shift or Ctrl click), then press Ctrl+C or right-click.
 Untick **Auto-scroll events** to hold your place while reading.
+
+## Firewall rule
+
+**You may have to add a Windows Firewall rule for Elenchus to work fully.** The meter readings
+arrive as UDP packets from the radio. If they are blocked, Elenchus still connects and logs
+radio messages, but the readings show `n/a` and the status line says there is no meter data.
+
+To allow it:
+
+1. Open **Windows Security**, then **Firewall & network protection**, then
+   **Allow an app through firewall**.
+2. Click **Change settings** and tick **Private** for Elenchus. If it is not listed, use
+   **Allow another app** and browse to `Elenchus.exe`.
+3. Restart Elenchus.
+
+Or run this once in PowerShell **as Administrator**, using the real path to your copy:
+
+```powershell
+New-NetFirewallRule -DisplayName "Elenchus" -Direction Inbound -Program "C:\Tools\Elenchus\Elenchus.exe" -Protocol UDP -Action Allow -Profile Private
+```
+
+Windows rules apply to one file location, so a copy in a new folder needs its own rule. A
+**Block** rule for Elenchus (left behind if the first prompt was dismissed) overrides an allow
+rule, so delete it. This assumes your network is set to **Private** in Windows.
 
 ## Log files
 
