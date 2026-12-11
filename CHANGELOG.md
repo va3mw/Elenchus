@@ -3,6 +3,10 @@
 Version numbers are MAJOR.MINOR.PATCH. While MAJOR is 0 the program is still changing:
 MINOR goes up for new features and PATCH for fixes only.
 
+## 0.18.1 (2026-12-11)
+
+- Help and README explain why power can differ from band to band
+
 ## 0.18.0 (2026-12-11)
 
 - **Power test**: band by band output test into a dummy load, with confirmations, live

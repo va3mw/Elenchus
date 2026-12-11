@@ -128,6 +128,11 @@ Every test is saved as it goes, named by date, time and serial number, in
 `Documents\Elenchus\logs\power-tests`. Press **Past tests** to read or copy one later. Log
 clean-up does not remove them.
 
+**Reading the power figures:** a radio may not show exactly 100 watts on every band. This is due
+to non-linearities in the power amplifier, and it is not a radio defect. RF power levels are
+within 10% of the rated value either way (90 to 110 watts on a 100 W radio). They also depend
+on the supply voltage.
+
 The **whole test ends** if SWR rises by 0.3 or more above its usual value on that band, which
 suggests the dummy load is failing. A band stops on a radio fault, SWR of 2.0 or more, lost meter data, or if the antenna, frequency
 or power changes. **STOP** or Esc stops it, and a 20 second transmit time-out is set in the
