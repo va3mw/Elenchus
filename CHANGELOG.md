@@ -6,6 +6,7 @@ MINOR goes up for new features and PATCH for fixes only.
 ## 0.12.0 (2026-12-11)
 
 - **About** box with the version and authors
+- **Help** rewritten as a formatted page, with an explanation of the name
 - Screenshot added to the README
 
 ## 0.11.1 (2026-12-11)
