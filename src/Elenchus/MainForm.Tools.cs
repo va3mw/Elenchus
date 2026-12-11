@@ -1,0 +1,132 @@
+using System.Diagnostics;
+
+namespace Elenchus.App;
+
+/// The top bar (log folder, update, firewall, help) and the pop-out windows.
+sealed partial class MainForm
+{
+    ToolStrip BuildTopBar()
+    {
+        var bar = new ToolStrip
+        {
+            Dock = DockStyle.Top, GripStyle = ToolStripGripStyle.Hidden, Padding = new Padding(8, 2, 8, 2),
+            BackColor = Color.White
+        };
+        bar.Items.AddRange(new ToolStripItem[] { _logs, new ToolStripSeparator(), _update, new ToolStripSeparator(),
+            _firewall, new ToolStripSeparator(), _help });
+        _logs.Click += (_, _) => OpenLogs();
+        _update.Click += async (_, _) => await UpdateAsync();
+        _firewall.Click += async (_, _) => await FixFirewallAsync();
+        _help.Click += (_, _) => ShowHelp();
+        return bar;
+    }
+
+    async Task UpdateAsync()
+    {
+        _update.Enabled = false;
+        var label = _update.Text;
+        bool restarting = false;
+        try
+        {
+            _update.Text = "Checking...";
+            var release = await Updater.LatestAsync();
+            if (release.Version <= Version.Parse(AppInfo.Version))
+            {
+                Tell($"You are up to date (version {AppInfo.Version}).");
+                return;
+            }
+            if (release.ZipUrl == null)
+            {
+                Tell($"Version {release.Version} has been released, but its download is not ready. Try again in a few minutes.");
+                return;
+            }
+            var answer = MessageBox.Show(this,
+                $"Version {release.Version} is available. You have {AppInfo.Version}.\n\n" +
+                "Download and install it now? Elenchus will restart, and any connection will be closed.",
+                "Elenchus update", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+            if (answer != DialogResult.Yes) return;
+
+            string program = Environment.ProcessPath!;
+            var progress = new Progress<int>(p => { if (!restarting) _update.Text = $"Downloading {p}%"; });
+            string zip = await Updater.DownloadAsync(release, progress);
+            if (IsDisposed) { File.Delete(zip); return; }   // closed while downloading
+            restarting = true;
+            _update.Text = "Installing...";
+            if (_session != null) await DisconnectAsync();
+            Updater.Install(zip, program);
+            File.Delete(zip);
+            Process.Start(new ProcessStartInfo(program) { UseShellExecute = true });
+            Close();
+        }
+        catch (Exception e)
+        {
+            restarting = false;
+            Tell($"The update did not work: {e.Message}\n\nYou can download it yourself from\n{Updater.ReleasesPage}");
+        }
+        finally
+        {
+            if (!IsDisposed) { _update.Text = label; _update.Enabled = true; }
+        }
+
+        void Tell(string message) { if (!IsDisposed) MessageBox.Show(this, message, "Elenchus update"); }
+    }
+
+    async Task FixFirewallAsync()
+    {
+        string program = Environment.ProcessPath!;
+        var answer = MessageBox.Show(this,
+            "This adds a Windows Firewall rule so the radio's meter data can reach Elenchus:\n\n" +
+            "Allow incoming UDP, on private and domain networks, for\n" + program + "\n\n" +
+            "Any existing incoming rules for this program are replaced. Windows will ask for " +
+            "administrator permission. Continue?",
+            "Elenchus firewall rule", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+        if (answer != DialogResult.Yes) return;
+
+        _firewall.Enabled = false;
+        try
+        {
+            // The full path, so that nothing else named powershell.exe can be run as administrator.
+            var start = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe"))
+            {
+                UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden
+            };
+            start.ArgumentList.Add("-NoProfile");
+            start.ArgumentList.Add("-Command");
+            start.ArgumentList.Add(Firewall.Script(program));
+            using var process = Process.Start(start)!;
+            await process.WaitForExitAsync();
+
+            Tell(process.ExitCode switch
+            {
+                0 => "The firewall rule is in place. If meter data is still missing, disconnect and connect again.",
+                Firewall.NoPrivateNetwork => "The rule was added, but Windows has your network set to Public, where it does not apply.\n\n" +
+                    "In Windows Settings, open Network & internet and set your network to Private.",
+                _ => "Windows would not add the rule. See the firewall section of the README to add it by hand."
+            });
+        }
+        catch (System.ComponentModel.Win32Exception e)
+        {
+            Tell($"No rule was added: {e.Message}");   // for example, the permission prompt was declined
+        }
+        finally { if (!IsDisposed) _firewall.Enabled = true; }
+
+        void Tell(string message) { if (!IsDisposed) MessageBox.Show(this, message, "Elenchus firewall rule"); }
+    }
+
+    void ShowHelp()
+    {
+        if (_helpForm == null || _helpForm.IsDisposed) _helpForm = new HelpForm { Icon = Icon };
+        _helpForm.Show();
+        if (_helpForm.WindowState == FormWindowState.Minimized) _helpForm.WindowState = FormWindowState.Normal;
+        _helpForm.Activate();
+    }
+
+    void ShowGraphs()
+    {
+        if (_graphForm == null || _graphForm.IsDisposed) _graphForm = new GraphForm { Icon = Icon };
+        _graphForm.Show();
+        if (_graphForm.WindowState == FormWindowState.Minimized) _graphForm.WindowState = FormWindowState.Normal;
+        _graphForm.Activate();
+        _graphForm.ShowHistory(_graphSource?.History() ?? []);
+    }
+}

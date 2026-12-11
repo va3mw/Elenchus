@@ -13,11 +13,11 @@ during and after a problem.
 
 - **Live readings:** TX state, SWR, forward power, PA and FPGA temperature, supply voltages
   and fan RPM, plus a meter list with minimum and maximum values
-- **Graphs:** a pop-out window plots fan speed, FPGA and PA temperature over the last 5, 15
-  or 60 minutes, with transmit periods shaded
+- **Graphs:** a pop-out window plots forward and reflected power, fan speed, FPGA and PA
+  temperature over the last 5, 15 or 60 minutes, with transmit periods shaded
 - **Tuner status:** ATU state is logged at connect and on every change
 - **Fault log:** radio messages, interlock faults, high SWR and PA status changes, each numbered
-- **Transmit health:** every transmission is logged with its source, duration, peak power,
+- **Transmit health:** every transmission is logged with its antenna, source, duration, peak power,
   maximum SWR, temperatures and fan speed, and minimum PA volts
 - **Catches the unknown:** codes and interlock reasons it has never seen are flagged and kept
 - **Flight recorder:** saves the data from 30 seconds before to 30 seconds after an event
@@ -27,7 +27,7 @@ during and after a problem.
 A transmission appears in the log like this (example values):
 
 ```
-Transmit started, source TUNE
+Transmit started, source TUNE, antenna ANT1
 Transmit ended, source TUNE, 4.2 s: peak power 25.1 W, max SWR 1.32, max PA temp 41.0 C, max FPGA temp 55.0 C, max fan 1450 RPM, min PA volts 13.42 V, ATU TUNE_SUCCESSFUL
 ```
 
@@ -41,24 +41,42 @@ changed. Please quote the version when you report a problem.
 Elenchus only identifies itself, subscribes to status and meters, and pings to keep an eye on
 the connection. It never keys the transmitter or changes a setting.
 
+## Buttons
+
+| Where | Button | What it does |
+| --- | --- | --- |
+| Top bar | Open log folder | Shows the log files |
+| Top bar | Check for update | Installs the latest release, after asking |
+| Top bar | Fix firewall | Adds the Windows Firewall rule, after asking |
+| Top bar | Help (or F1) | Opens a short guide |
+| Main window | Find radios | Searches your network for radios |
+| Main window | Mark | Adds a marker to the log and saves the data around it |
+| Main window | Graphs | Opens the power, fan and temperature graphs |
+
 ## Getting it
 
 **Download:** get `Elenchus-<version>-win-x64.zip` from the
 [latest release](../../releases/latest), unzip it and run `Elenchus.exe`. Keep
 `dictionary.json` in the same folder.
 
-**Or build it yourself:** install the .NET 10 SDK, then run `.\build.ps1` in PowerShell. The
-program is written to the `publish` folder.
+**Or build it yourself:** install the .NET 10 SDK, then double-click `build.cmd`, or run
+`.\build.ps1` in PowerShell. The program is written to the `publish` folder.
 
 It runs on 64-bit Windows, and the built program does not need .NET installed. It is not code
 signed, so Windows SmartScreen may warn you the first time.
+
+**Updating:** from version 0.11.1, press **Check for update**. If there is a newer release,
+Elenchus asks first, then downloads it, checks it against the checksum GitHub publishes,
+installs it in the same folder and restarts. Your settings, logs and firewall rule stay. If
+you edited `dictionary.json`, your copy is saved as `dictionary.previous.json`.
 
 ## Using it
 
 1. Start `Elenchus.exe`.
 2. Type your radio's IP address and press Enter, or pick a radio from the list.
    Your last address is remembered.
-3. If Windows Firewall asks, allow it on private networks. See [Firewall rule](#firewall-rule).
+3. If Windows Firewall asks, allow it on private networks. If the readings show `n/a`, press
+   **Fix firewall**. See [Firewall rule](#firewall-rule).
 4. Operate as usual. Press **Mark** when something looks wrong.
 
 **Find radios** listens for the radio's broadcast and also tries TCP port 4992 across your
@@ -77,7 +95,11 @@ Untick **Auto-scroll events** to hold your place while reading.
 arrive as UDP packets from the radio. If they are blocked, Elenchus still connects and logs
 radio messages, but the readings show `n/a` and the status line says there is no meter data.
 
-To allow it:
+**The easy way:** press **Fix firewall** in Elenchus and approve the Windows permission
+prompt. It replaces any incoming rules for your copy of `Elenchus.exe` with one that allows
+incoming UDP on private and domain networks.
+
+To do it by hand instead:
 
 1. Open **Windows Security**, then **Firewall & network protection**, then
    **Allow an app through firewall**.

@@ -29,8 +29,11 @@ public sealed class Session : IAsyncDisposable
         _tcp = tcp;
         LogDirectory = logDirectory;
         _recorder = new Recorder(logDirectory);
-        Monitor = new RadioMonitor(KnownCodes.Load(), _recorder);
+        var codes = KnownCodes.Load();
+        Monitor = new RadioMonitor(codes, _recorder);
         Monitor.Note($"Elenchus {AppInfo.Version}");
+        if (codes.Problem != null)
+            Monitor.Note($"dictionary.json could not be read, so the built-in one is in use: {codes.Problem}");
     }
 
     public static async Task<Session> ConnectAsync(string host, int port, string logRoot)

@@ -19,14 +19,16 @@ public class RadioMonitor
     short _paStatus;
     readonly Queue<HistoryPoint> _history = new();
     bool _txSinceTick;
+    double? _peakForward, _peakReflected;   // dBm, since the last history point
     readonly Dictionary<string, string> _atu = new();
     string _atuLogged = "";
+    readonly Dictionary<string, Dictionary<string, string>> _slices = new();
+    string _txAntenna = "";
     bool _onAir;
     string _txSource = "";
     long _txStarted;
     readonly Dictionary<string, double> _txWorst = new();
 
-    public string Version { get; private set; } = "?";
     public long MeterPackets { get; private set; }
 
     public RadioMonitor(KnownCodes known, Recorder rec) { _known = known; _rec = rec; }
@@ -39,8 +41,7 @@ public class RadioMonitor
             if (line.Length < 2) return;
             switch (line[0])
             {
-                case 'V': Version = line[1..]; break;
-                case 'H': break;
+                case 'V' or 'H': break;   // protocol version and our handle
                 case 'M': Message(line[1..]); break;
                 case 'S': Status(line[1..]); break;
                 case 'R': Reply(line[1..]); break;
@@ -84,6 +85,9 @@ public class RadioMonitor
         if (status.StartsWith("meter ")) Meter(status[6..]);
         else if (status.StartsWith("interlock ")) Interlock(status);
         else if (status.StartsWith("atu ")) Atu(status);
+        else if (status.StartsWith("slice ")) Slice(status);
+        else if (status.StartsWith("transmit ") && Protocol.KeyValues(status).TryGetValue("tx_antenna", out var antenna))
+            _txAntenna = antenna;
     }
 
     void Meter(string text)
@@ -119,7 +123,8 @@ public class RadioMonitor
             _txSource = kv.GetValueOrDefault("source", "");
             _txStarted = Environment.TickCount64;
             _txWorst.Clear();
-            _rec.Event("info", $"Transmit started{(_txSource == "" ? "" : ", source " + _txSource)}", capture: false);
+            string antennaUsed = TxAntenna(kv.GetValueOrDefault("tx_client_handle", ""));
+            _rec.Event("info", $"Transmit started{(_txSource == "" ? "" : ", source " + _txSource)}, antenna {antennaUsed}", capture: false);
         }
         else if (_onAir && state is not ("TRANSMITTING" or "PTT_REQUESTED"))
         {
@@ -183,6 +188,26 @@ public class RadioMonitor
         return null;
     }
 
+    /// Keeps what each slice last said. The radio usually sends only the fields that changed.
+    void Slice(string status)
+    {
+        var words = status.Split(' ', 3);
+        if (words.Length < 3) return;
+        var fields = Protocol.KeyValues(words[2]);
+        if (fields.GetValueOrDefault("in_use") == "0") { _slices.Remove(words[1]); return; }
+        if (!_slices.TryGetValue(words[1], out var slice)) _slices[words[1]] = slice = new();
+        foreach (var (key, value) in fields) slice[key] = value;
+    }
+
+    /// The antenna of the transmit slice. With several clients (multiFLEX) each may have its
+    /// own, so prefer the one belonging to the client that is transmitting.
+    string TxAntenna(string client)
+    {
+        var transmit = _slices.Values.Where(s => s.GetValueOrDefault("tx") == "1" && s.ContainsKey("txant")).ToList();
+        var slice = transmit.FirstOrDefault(s => s.GetValueOrDefault("client_handle") == client) ?? transmit.FirstOrDefault();
+        return slice?["txant"] ?? (_txAntenna == "" ? "n/a" : _txAntenna);
+    }
+
     /// Logs the antenna tuner state at connect and on every change.
     void Atu(string status)
     {
@@ -226,6 +251,8 @@ public class RadioMonitor
                 r.Count++; r.Seen = true;
                 _rec.Sample(def, raw, value);
                 TrackTx(def.Name, value);
+                if (def.Name == "FWDPWR") _peakForward = Math.Max(_peakForward ?? value, value);
+                if (def.Name == "REFPWR") _peakReflected = Math.Max(_peakReflected ?? value, value);
                 if (def.Unit == "SWR") CheckSwr(value);
                 if (def.Name == "PASTAT") CheckPaStatus(raw);
             }
@@ -262,14 +289,18 @@ public class RadioMonitor
     public void Note(string text) { lock (_gate) _rec.Event("info", text, capture: false); }
     public void Sent(string line) { lock (_gate) _rec.Traffic(">", line); }
 
-    /// The last hour of fan and temperature readings, one per second.
+    /// The last hour of power, fan and temperature readings, one per second.
     public List<HistoryPoint> History() { lock (_gate) return _history.ToList(); }
 
     void Remember()
     {
-        var point = new HistoryPoint(DateTime.Now, Latest("MAINFAN"), Latest("FPGATEMP"), Latest("PATEMP"), _onAir || _txSinceTick);
+        // Power is the peak within the second, so that short transmissions still show.
+        static double? Watts(double? dbm) => dbm is not { } d ? null : d <= 0 ? 0 : Math.Pow(10, (d - 30) / 10);
+        var point = new HistoryPoint(DateTime.Now, Latest("MAINFAN"), Latest("FPGATEMP"), Latest("PATEMP"),
+            Watts(_peakForward ?? Latest("FWDPWR")), Watts(_peakReflected ?? Latest("REFPWR")), _onAir || _txSinceTick);
         _txSinceTick = false;
-        if (point is { Fan: null, Fpga: null, Pa: null }) return;
+        _peakForward = _peakReflected = null;
+        if (point is { Fan: null, Fpga: null, Pa: null, Forward: null, Reflected: null }) return;
         _history.Enqueue(point);
         while (_history.Count > 3600) _history.Dequeue();
     }
@@ -309,7 +340,7 @@ public class RadioMonitor
     }
 }
 
-public record HistoryPoint(DateTime Time, double? Fan, double? Fpga, double? Pa, bool Tx);
+public record HistoryPoint(DateTime Time, double? Fan, double? Fpga, double? Pa, double? Forward, double? Reflected, bool Tx);
 
 public record MeterRow(int Id, string Name, string Source, string Num, string Unit, string Description,
     double? Value, double? Min, double? Max)
