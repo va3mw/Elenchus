@@ -3,6 +3,10 @@
 Version numbers are MAJOR.MINOR.PATCH. While MAJOR is 0 the program is still changing:
 MINOR goes up for new features and PATCH for fixes only.
 
+## 0.16.1 (2026-12-11)
+
+- The note box now says how to attach a note to a log entry
+
 ## 0.16.0 (2026-12-11)
 
 - **Power alarms**: a red log entry and a mark on the graph when forward power sags or
