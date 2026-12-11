@@ -17,6 +17,8 @@ public class RadioMonitor
     string _interlock = "", _reason = "";
     bool _swrHigh;
     short _paStatus;
+    readonly Queue<HistoryPoint> _history = new();
+    bool _txSinceTick;
     bool _onAir;
     string _txSource = "";
     long _txStarted;
@@ -110,6 +112,7 @@ public class RadioMonitor
         if (state == "TRANSMITTING" && !_onAir)
         {
             _onAir = true;
+            _txSinceTick = true;
             _txSource = kv.GetValueOrDefault("source", "");
             _txStarted = Environment.TickCount64;
             _txWorst.Clear();
@@ -233,16 +236,31 @@ public class RadioMonitor
     public void Note(string text) { lock (_gate) _rec.Event("info", text, capture: false); }
     public void Sent(string line) { lock (_gate) _rec.Traffic(">", line); }
 
-    /// Once per second: write min/max summaries, then reset the window.
+    /// The last hour of fan and temperature readings, one per second.
+    public List<HistoryPoint> History() { lock (_gate) return _history.ToList(); }
+
+    void Remember()
+    {
+        var point = new HistoryPoint(DateTime.Now, Latest("MAINFAN"), Latest("FPGATEMP"), Latest("PATEMP"), _onAir || _txSinceTick);
+        _txSinceTick = false;
+        if (point is { Fan: null, Fpga: null, Pa: null }) return;
+        _history.Enqueue(point);
+        while (_history.Count > 3600) _history.Dequeue();
+    }
+
+    /// Once per second: record graph history and write min/max summaries, then reset the window.
     public void Tick()
     {
         lock (_gate)
+        {
+            Remember();
             foreach (var (id, r) in _readings)
             {
                 if (r.Count == 0 || !_defs.TryGetValue(id, out var d)) continue;
                 _rec.Summary(_interlock, d, r.Last, r.Min, r.Max, r.Count);
                 r.Count = 0;
             }
+        }
     }
 
     public string TxState { get { lock (_gate) return _interlock; } }
@@ -264,6 +282,8 @@ public class RadioMonitor
         lock (_gate) return _rec.Events.Where(e => e.Sequence > sequence).ToList();
     }
 }
+
+public record HistoryPoint(DateTime Time, double? Fan, double? Fpga, double? Pa, bool Tx);
 
 public record MeterRow(int Id, string Name, string Source, string Num, string Unit, string Description,
     double? Value, double? Min, double? Max)

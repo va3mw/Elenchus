@@ -1,0 +1,140 @@
+using System.Drawing.Drawing2D;
+using System.Globalization;
+
+namespace Elenchus.App;
+
+/// Pop-out trend graphs for fan speed and temperatures, with transmit periods shaded.
+sealed class GraphForm : Form
+{
+    sealed class Plot : Control
+    {
+        public Plot() { DoubleBuffered = true; ResizeRedraw = true; Dock = DockStyle.Fill; BackColor = Color.White; }
+    }
+
+    record Trace(string Title, string Unit, double MinSpan, Color Colour, Func<HistoryPoint, double?> Value);
+
+    static readonly Trace[] Traces =
+    [
+        new("Main fan", "RPM", 200, Palette.Blue, p => p.Fan),
+        new("FPGA temp", "°C", 10, Palette.Purple, p => p.Fpga),
+        new("PA temp", "°C", 10, Palette.Red, p => p.Pa),
+    ];
+
+    readonly Plot _plot = new();
+    readonly ComboBox _span = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 120 };
+    List<HistoryPoint> _points = [];
+
+    public GraphForm()
+    {
+        Text = "Elenchus: fan and temperature graphs";
+        ClientSize = new Size(760, 600);
+        MinimumSize = new Size(460, 380);
+        StartPosition = FormStartPosition.CenterScreen;
+
+        _span.Items.AddRange(["5 minutes", "15 minutes", "60 minutes"]);
+        _span.SelectedIndex = 0;
+        _span.SelectedIndexChanged += (_, _) => _plot.Invalidate();
+
+        var bar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(4) };
+        bar.Controls.Add(new Label { Text = "Show last:", AutoSize = true, Margin = new Padding(3, 8, 3, 0) });
+        bar.Controls.Add(_span);
+        bar.Controls.Add(new Label { Text = "Shaded = transmitting", AutoSize = true, Margin = new Padding(16, 8, 3, 0) });
+
+        _plot.Paint += Draw;
+        Controls.Add(_plot);
+        Controls.Add(bar);
+    }
+
+    public void Update(List<HistoryPoint> points)
+    {
+        _points = points;
+        _plot.Invalidate();
+    }
+
+    void Draw(object? sender, PaintEventArgs e)
+    {
+        var g = e.Graphics;
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        if (_points.Count == 0)
+        {
+            TextRenderer.DrawText(g, "No data yet. Connect to a radio.", Font, _plot.ClientRectangle, Palette.Grey,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+            return;
+        }
+
+        var span = TimeSpan.FromMinutes(_span.SelectedIndex switch { 1 => 15, 2 => 60, _ => 5 });
+        var end = _points[^1].Time;
+        var start = end - span;
+        var shown = _points.Where(p => p.Time >= start).ToList();
+
+        float height = _plot.ClientSize.Height / (float)Traces.Length;
+        for (int i = 0; i < Traces.Length; i++)
+            DrawTrace(g, Traces[i], shown, start, span, i * height, height);
+    }
+
+    void DrawTrace(Graphics g, Trace trace, List<HistoryPoint> points, DateTime start, TimeSpan span, float top, float height)
+    {
+        var area = new RectangleF(62, top + 24, Math.Max(10, _plot.ClientSize.Width - 76), Math.Max(10, height - 44));
+        var values = points.Select(trace.Value).OfType<double>().ToList();
+        string title = $"{trace.Title} ({trace.Unit})";
+        string Number(double v) => v.ToString(trace.Unit == "RPM" ? "0" : "0.0", CultureInfo.InvariantCulture);
+        if (values.Count > 0)
+        {
+            double? now = trace.Value(points[^1]);
+            title += $"   now {(now is { } n ? Number(n) : "n/a")}   min {Number(values.Min())}   max {Number(values.Max())}";
+        }
+        using var bold = new Font(Font, FontStyle.Bold);
+        using var text = new SolidBrush(Palette.Navy);
+        g.DrawString(title, bold, text, area.Left, top + 4);
+
+        float X(DateTime t) => area.Left + (float)((t - start).TotalSeconds / span.TotalSeconds) * area.Width;
+
+        using var shade = new SolidBrush(Color.FromArgb(255, 236, 190));
+        float second = (float)(area.Width / span.TotalSeconds);
+        foreach (var p in points.Where(p => p.Tx))
+        {
+            float left = Math.Max(area.Left, X(p.Time) - second);
+            g.FillRectangle(shade, left, area.Top, Math.Max(1, X(p.Time) - left), area.Height);
+        }
+
+        using var grid = new Pen(Color.Gainsboro);
+        g.DrawRectangle(grid, area.X, area.Y, area.Width, area.Height);
+        g.DrawString(start.ToString("HH:mm:ss"), Font, text, area.Left, area.Bottom + 2);
+        string last = (start + span).ToString("HH:mm:ss");
+        g.DrawString(last, Font, text, area.Right - g.MeasureString(last, Font).Width, area.Bottom + 2);
+
+        if (values.Count == 0)
+        {
+            g.DrawString("not reported by this radio", Font, text, area.Left + 8, area.Top + 6);
+            return;
+        }
+
+        // Keep a minimum range so that tiny changes do not look dramatic.
+        double middle = (values.Min() + values.Max()) / 2;
+        double range = Math.Max(trace.MinSpan, (values.Max() - values.Min()) * 1.2);
+        double low = values.Min() >= 0 ? Math.Max(0, middle - range / 2) : middle - range / 2;
+        double high = low + range;
+        float Y(double v) => area.Bottom - (float)((v - low) / (high - low)) * area.Height;
+
+        foreach (double mark in new[] { low, (low + high) / 2, high })
+        {
+            g.DrawLine(grid, area.Left, Y(mark), area.Right, Y(mark));
+            string label = Number(mark);
+            g.DrawString(label, Font, text, area.Left - 4 - g.MeasureString(label, Font).Width, Y(mark) - Font.Height / 2f);
+        }
+
+        using var pen = new Pen(trace.Colour, 2);
+        var line = new List<PointF>();
+        void Flush()
+        {
+            if (line.Count > 1) g.DrawLines(pen, line.ToArray());
+            line.Clear();
+        }
+        foreach (var p in points)
+        {
+            if (trace.Value(p) is { } v) line.Add(new PointF(X(p.Time), Y(v)));
+            else Flush();
+        }
+        Flush();
+    }
+}

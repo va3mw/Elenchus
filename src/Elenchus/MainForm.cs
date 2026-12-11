@@ -111,6 +111,9 @@ sealed class MainForm : Form
     readonly Button _find = new() { Text = "Find radios", AutoSize = true };
     readonly Button _mark = new() { Text = "Mark", AutoSize = true, Enabled = false };
     readonly Button _logs = new() { Text = "Open log folder", AutoSize = true };
+    readonly Button _graphs = new() { Text = "Graphs", AutoSize = true };
+    GraphForm? _graphForm;
+    RadioMonitor? _graphSource;   // kept after disconnect so the graphs can still be read
     readonly CheckBox _keyOnly = new() { Text = "Key meters only", Checked = true, AutoSize = true };
     readonly CheckBox _autoScroll = new() { Text = "Auto-scroll events", Checked = true, AutoSize = true };
     readonly TextBox _note = new() { Dock = DockStyle.Fill, Enabled = false, MaxLength = 1000, PlaceholderText = "Type a comment for the log and press Enter" };
@@ -145,7 +148,7 @@ sealed class MainForm : Form
 
         var bar = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, Padding = new Padding(4) };
         var label = new Label { Text = "Radio IP address:", AutoSize = true, Margin = new Padding(3, 8, 3, 0) };
-        bar.Controls.AddRange([label, _address, _connect, _find, _mark, _logs, _keyOnly, _autoScroll]);
+        bar.Controls.AddRange([label, _address, _connect, _find, _mark, _graphs, _logs, _keyOnly, _autoScroll]);
 
         foreach (var (name, width) in new[] { ("Meter", 170), ("Value", 100), ("Unit", 80), ("Min", 90), ("Max", 90), ("Source", 120) })
             _meters.Columns.Add(name, width);
@@ -167,6 +170,7 @@ sealed class MainForm : Form
         Style(_find, Palette.Blue);
         Style(_mark, Palette.Purple);
         Style(_logs, Palette.Teal);
+        Style(_graphs, Palette.Blue);
 
         var tiles = new TableLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, ColumnCount = 8, RowCount = 1 };
         Tile[] all = [_txTile, _swrTile, _powerTile, _tempTile, _fpgaTile, _voltATile, _voltBTile, _fanTile];
@@ -222,6 +226,7 @@ sealed class MainForm : Form
         _note.Enter += (_, _) => AcceptButton = _addNote;
         _note.Leave += (_, _) => AcceptButton = _connect;
         _logs.Click += (_, _) => OpenLogs();
+        _graphs.Click += (_, _) => ShowGraphs();
         _keyOnly.CheckedChanged += (_, _) => _meters.Items.Clear();
         _autoScroll.CheckedChanged += (_, _) => ScrollToNewest();
         _timer.Tick += (_, _) => RefreshView();
@@ -229,6 +234,15 @@ sealed class MainForm : Form
             _address.BackColor == Color.Gold ? SystemColors.Window : Color.Gold;
         Shown += async (_, _) => { _address.Focus(); await FindAsync(); };
         FormClosing += OnClosing;
+    }
+
+    void ShowGraphs()
+    {
+        if (_graphForm == null || _graphForm.IsDisposed) _graphForm = new GraphForm { Icon = Icon };
+        _graphForm.Show();
+        if (_graphForm.WindowState == FormWindowState.Minimized) _graphForm.WindowState = FormWindowState.Normal;
+        _graphForm.Activate();
+        _graphForm.Update(_graphSource?.History() ?? []);
     }
 
     static void Style(Button button, Color fill)
@@ -359,6 +373,7 @@ sealed class MainForm : Form
             _settings.Save();
             _lastEvent = 0;
             _connectedAt = DateTime.Now;
+            _graphSource = _session.Monitor;
             _meters.Items.Clear();
             _events.Items.Clear();
             _connect.Text = "Disconnect";
@@ -404,6 +419,7 @@ sealed class MainForm : Form
         ShowTiles(readings, session.Monitor.TxState);
 
         ShowEvents(session.Monitor);
+        if (_graphForm is { IsDisposed: false, Visible: true }) _graphForm.Update(session.Monitor.History());
 
         string tx = session.Monitor.TxState;
         long packets = session.Monitor.MeterPackets;
