@@ -13,6 +13,8 @@ during and after a problem.
 
 - **Live readings:** TX state, SWR, forward power, PA and FPGA temperature, supply voltages
   and fan RPM, plus a meter list with minimum and maximum values
+- **Graphs:** a pop-out window plots fan speed, FPGA and PA temperature over the last 5, 15
+  or 60 minutes, with transmit periods shaded
 - **Fault log:** radio messages, interlock faults, high SWR and PA status changes, each numbered
 - **Transmit health:** every transmission is logged with its source, duration, peak power,
   maximum SWR, temperatures and fan speed, and minimum PA volts

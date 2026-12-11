@@ -3,6 +3,11 @@
 Version numbers are MAJOR.MINOR.PATCH. While MAJOR is 0 the program is still changing:
 MINOR goes up for new features and PATCH for fixes only.
 
+## 0.7.0 (2026-12-11)
+
+- **Graphs** button: a separate window plotting fan speed, FPGA temperature and PA temperature
+  over the last 5, 15 or 60 minutes, with transmit periods shaded
+
 ## 0.6.0 (2026-12-11)
 
 - Each transmission now ends with a health summary: source, duration, peak forward power,
