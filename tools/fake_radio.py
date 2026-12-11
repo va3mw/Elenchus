@@ -25,6 +25,8 @@ for line in buf.decode().splitlines():
     if "udpport" in line:
         port = int(line.split()[-1])
 
+send('R3|0|model="FLEX-6600",chassis_serial="1234-5678-9012-3456",name="Shack",callsign="N0CALL",ip="10.1.2.3"')
+send("R4|0|SmartSDR-MB=3.9.1.1#PSoC-MBTRX=2.0.0.0")
 defs = [(1, "RAD", "+13.8A", "Volts"), (2, "TX-", "PATEMP", "degC"),
         (3, "RAD", "MAINFAN", "RPM"), (4, "TX-", "SWR", "SWR"), (5, "RAD", "PASTAT", "bits"),
         (6, "TX-", "FWDPWR", "dBm"), (7, "RAD", "FPGATEMP", "degC"),
@@ -53,6 +55,7 @@ try:
             send("S0|interlock state=NOT_READY reason=PA_FAULT tx_allowed=0")
             send("MF3000003|Reverse power error")
             send("M31FFFFFF|A code nobody listed")
+            send("M31FFFFFE|Client 10.1.2.3 serial 1234-5678-9012-3456 station=Shack dropped")
         time.sleep(0.1)
     time.sleep(3)
 except OSError:

@@ -14,6 +14,7 @@ public class RadioMonitor
     readonly Dictionary<int, MeterDef> _defs = new();
     readonly Dictionary<int, Reading> _readings = new();
     readonly HashSet<string> _unknown = new();
+    readonly Findings _findings;
     string _interlock = "", _reason = "";
     bool _swrHigh;
     short _paStatus;
@@ -31,7 +32,12 @@ public class RadioMonitor
 
     public long MeterPackets { get; private set; }
 
-    public RadioMonitor(KnownCodes known, Recorder rec) { _known = known; _rec = rec; }
+    public RadioMonitor(KnownCodes known, Recorder rec, Findings? findings = null)
+    {
+        _known = known;
+        _rec = rec;
+        _findings = findings ?? new Findings();
+    }
 
     public void Line(string line)
     {
@@ -52,6 +58,7 @@ public class RadioMonitor
 
     void Unknown(string kind, string value, string context)
     {
+        _findings.Add(kind, value, context);
         if (_unknown.Add(kind + "|" + value))
             _rec.Event("new", $"Unrecognized {kind} '{value}': {context}", capture: true);
     }
@@ -62,6 +69,7 @@ public class RadioMonitor
         if (bar < 0 || !Protocol.TryHex(body[..bar], out uint code)) { Unknown("message format", body, body); return; }
         string key = $"0x{code:X8}", text = body[(bar + 1)..], severity = Protocol.Severity(code);
         bool known = _known.Messages.Keys.Any(k => Protocol.TryHex(k, out var v) && v == code);
+        if (!known) _findings.Add("message code", key, text);
         _rec.Event(severity, $"{key} {text}{(known ? "" : " (not in dictionary)")}", capture: severity != "info" || !known);
     }
 
@@ -69,6 +77,7 @@ public class RadioMonitor
     {
         var parts = body.Split('|', 3);
         if (parts.Length < 2) return;
+        if (parts.Length > 2) _findings.Radio(parts[2]);
         if (!Protocol.TryHex(parts[1], out uint code)) return;
         if (code >> 28 == 1) return;
         if (code != 0)
@@ -227,6 +236,7 @@ public class RadioMonitor
                 or "TUNE_OK" or "TUNE_ABORTED" or "TUNE_MANUAL_BYPASS" => "info",
             _ => "new"
         };
+        if (severity == "new") _findings.Add("ATU status", state, status);
         _rec.Event(severity, text, capture: severity != "info");
     }
 
@@ -273,6 +283,7 @@ public class RadioMonitor
     {
         if (raw == _paStatus) return;
         _paStatus = raw;
+        if (raw != 0) _findings.Add("PA status bits", $"0x{(ushort)raw:X2}", "meaning not yet known");
         if (raw != 0) _rec.Event("warning", $"PA fault status bits 0x{(ushort)raw:X2} (meaning not yet known)", capture: true);
     }
 

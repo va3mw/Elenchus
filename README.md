@@ -2,6 +2,8 @@
 
 **A read-only diagnostic monitor for FlexRadio SmartSDR radios, for Windows.**
 
+[![Downloads](https://img.shields.io/github/downloads/va3mw/Elenchus/total?label=downloads)](../../releases)
+
 Elenchus is the Socratic method of cross-examination: keep questioning until the fault shows
 itself. Leave it running next to SmartSDR and it records what the radio reported before,
 during and after a problem.
@@ -50,6 +52,7 @@ the connection. It never keys the transmitter or changes a setting.
 | Top bar | Open log folder | Shows the log files |
 | Top bar | Check for update | Installs the latest release, after asking |
 | Top bar | Fix firewall | Adds the Windows Firewall rule, after asking |
+| Top bar | Report new codes | Shows unknown codes and your own additions, to send as a GitHub issue |
 | Top bar | Help (or F1) | Opens a short guide |
 | Top bar | About | Version and author |
 | Main window | Find radios | Searches your network for radios |
@@ -70,8 +73,8 @@ signed, so Windows SmartScreen may warn you the first time.
 
 **Updating:** from version 0.12.0, press **Check for update**. If there is a newer release,
 Elenchus asks first, then downloads it, checks it against the checksum GitHub publishes,
-installs it in the same folder and restarts. Your settings, logs and firewall rule stay. If
-you edited `dictionary.json`, your copy is saved as `dictionary.previous.json`.
+installs it in the same folder and restarts. Your settings, logs, firewall rule and
+`dictionary.user.json` stay.
 
 ## Using it
 
@@ -136,8 +139,15 @@ Each connection gets its own folder under `Documents\Elenchus\logs`:
 ## Teaching it new codes
 
 `dictionary.json`, next to the program, holds the known message codes, interlock states and
-reasons, and the SWR alarm level (`swrAlarm`, default 2.5). Edit it to suit your station.
-If you identify a new code, please open an issue or a pull request.
+reasons, and the SWR alarm level (`swrAlarm`, default 2.5). It is replaced by updates, so put
+your own entries in `dictionary.user.json` beside it. Elenchus creates that file the first
+time it runs, and updates never replace it. Reconnect to use a new entry.
+
+**Sending new codes back:** when the radio sends something Elenchus does not know, or you add
+an entry of your own, the **Report new codes** button shows a count. It shows you the text
+first, with addresses, serial numbers, callsign and names removed where it recognises them.
+You can edit it. It becomes a public GitHub issue only when you submit it, and you need a
+GitHub account. Elenchus sends nothing by itself.
 
 ## Known limits
 
