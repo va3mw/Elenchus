@@ -25,6 +25,7 @@ sealed partial class MainForm : Form
     readonly ToolStripButton _firewall = new("Fix firewall");
     readonly ToolStripDropDownButton _help = new("Help");
     readonly ToolStripButton _report = new("Report new codes");
+    readonly ToolStripButton _powerTest = new("Power test...");
     readonly Findings _findings = new();
     IReadOnlyList<Addition> _additions = KnownCodes.Load().Additions;
     HelpForm? _helpForm;
