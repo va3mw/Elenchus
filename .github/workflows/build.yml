@@ -2,13 +2,18 @@ name: build
 on:
   push:
     branches: [main]
-    tags: ["v*"]
   pull_request:
+  release:
+    types: [published]
+permissions:
+  contents: write   # needed to attach the program to a release
 jobs:
   windows:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
@@ -17,3 +22,20 @@ jobs:
         with:
           name: Elenchus-win-x64
           path: publish/
+      - name: Attach the program to this version's release
+        if: github.event_name != 'pull_request'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version
+          $tag = "v$version"
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -ne 0) { Write-Host "No release $tag yet."; exit 0 }
+          # Only attach if this build has the same program source as the tagged version.
+          git diff --quiet $tag HEAD -- src Directory.Build.props
+          if ($LASTEXITCODE -ne 0) { Write-Host "Source differs from $tag; not attaching."; exit 0 }
+          $zip = "Elenchus-$version-win-x64.zip"
+          Compress-Archive -Path publish/Elenchus.exe, publish/dictionary.json -DestinationPath $zip
+          gh release upload $tag $zip --clobber
+          exit $LASTEXITCODE
