@@ -8,6 +8,8 @@ MINOR goes up for new features and PATCH for fixes only.
 - **Power test**: band by band output test into a dummy load, with confirmations, live
   gauges, a practice mode and a report to paste into a support ticket. This is the first
   feature that transmits
+- Tune power and RF power shown for transmissions no longer pick up another band's stored
+  setting
 - The transmit started and ended log entries now show the **mode** (USB, CW, DIGU and so on)
 
 ## 0.17.0 (2026-12-11)

@@ -93,13 +93,24 @@ public class PowerTest
         return done();
     }
 
+    /// The radio does not report a change back to the program that made it, so ask for the
+    /// current settings, and keep asking until they are as expected.
+    async Task<bool> ConfirmAsync(Func<bool> done, int milliseconds = 3000)
+    {
+        for (int waited = 0; waited < milliseconds; waited += 500)
+        {
+            await _radio.SendAsync("sub tx all");
+            await _radio.SendAsync("sub slice all");
+            if (await WaitAsync(done, 500)) return true;
+        }
+        return false;
+    }
+
     /// Joins the operator's SmartSDR session, which is needed to control transmit.
     public async Task<string?> BindAsync()
     {
         await _radio.SendAsync($"client bind client_id={_client.ClientId}");
-        await _radio.SendAsync("sub tx all");
-        await _radio.SendAsync("sub slice all");
-        return await WaitAsync(() => Now.TxSlice != null && Now.Transmit.ContainsKey("tunepower")) ? null
+        return await ConfirmAsync(() => Now.TxSlice != null && Now.Transmit.ContainsKey("tunepower")) ? null
             : "SmartSDR has no transmit slice. Open a slice, click its TX button, then try again.";
     }
 
@@ -124,12 +135,18 @@ public class PowerTest
         await _radio.SendAsync("atu bypass");   // the tuner would hide a bad load
         await _radio.SendAsync("transmit set tune_mode=single_tone");
 
-        if (!await WaitAsync(() => Near(Now.TxSlice?.GetValueOrDefault("RF_frequency"), mhz)))
+        if (!await ConfirmAsync(() => Near(Now.TxSlice?.GetValueOrDefault("RF_frequency"), mhz)))
             return "The radio did not move to that frequency. Is the slice locked?";
-        if (!await WaitAsync(() => Now.TxSlice?.GetValueOrDefault("txant") == Antenna))
+        if (!await ConfirmAsync(() => Now.TxSlice?.GetValueOrDefault("txant") == Antenna))
             return $"The radio did not select {Antenna} for transmit.";
+        if (!Practice && !await ConfirmAsync(() => Blocked(Now) == null))
+            return $"The radio is not allowing transmit: {Blocked(Now)}. Check TX inhibit in SmartSDR.";
         return null;
     }
+
+    static string? Blocked(RadioState s) =>
+        s.Interlock == "NOT_READY" ? $"NOT_READY {s.Reason}".Trim()
+        : s.Transmit.GetValueOrDefault("inhibit") == "1" ? "transmit inhibit is on" : null;
 
     /// Sends a carrier at one setting and measures it. Cancelling stops the transmitter.
     public async Task<StepResult> RunAsync(TestBand band, double mhz, int setting,
@@ -143,7 +160,7 @@ public class PowerTest
         await _radio.SendAsync($"interlock timeout={TimeoutMs}");
 
         string wanted = setting.ToString(CultureInfo.InvariantCulture);
-        if (!await WaitAsync(() => Now.Transmit.GetValueOrDefault("tunepower") == wanted))
+        if (!await ConfirmAsync(() => Now.Transmit.GetValueOrDefault("tunepower") == wanted))
             return Result("NOT RUN", $"The radio did not accept tune power {setting}.");
 
         string? Wrong(RadioState s) =>
@@ -155,6 +172,7 @@ public class PowerTest
         if (Wrong(before) is { } problem) return Result("NOT RUN", $"Not transmitted: {problem}.");
         if (before.Transmitting) return Result("NOT RUN", "The radio was already transmitting.");
         if (stop.IsCancellationRequested) return Result("STOPPED", "Stopped by the operator.");
+        if (!Practice && Blocked(before) is { } blocked) return Result("NOT RUN", $"Transmit is not allowed: {blocked}.");
         if (Practice) return Result("PRACTICE", "Set up correctly. Nothing was transmitted.");
 
         var started = DateTime.UtcNow;
@@ -227,7 +245,7 @@ public class PowerTest
         if (_tunePower == null || Now.Transmitting) return;
         string power = _tunePower == "" ? LowSetting.ToString(CultureInfo.InvariantCulture) : _tunePower;
         await _radio.SendAsync($"transmit set tunepower={power}");
-        await WaitAsync(() => Now.Transmit.GetValueOrDefault("tunepower") == power, 1500);
+        await ConfirmAsync(() => Now.Transmit.GetValueOrDefault("tunepower") == power, 1500);
         _tunePower = null;
     }
 
