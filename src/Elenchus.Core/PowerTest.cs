@@ -276,6 +276,7 @@ public static class TestReport
         text.AppendLine($"Firmware: {Info("software_ver")}");
         text.AppendLine($"Dummy load: {d.LoadWatts} W rating, on {d.Antenna}");
         text.AppendLine($"Elenchus {version}");
+        if (!small) text.AppendLine("NOTE: Aurora radio. TUNE setting 100 is 500 W, and setting 10 is about 50 W.");
         text.AppendLine();
         text.AppendLine("Band   MHz     Set  Fwd W  Ref W  SWR   V idle V load V min  Amps  PA C  Result");
         foreach (var r in results)

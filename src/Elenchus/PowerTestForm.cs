@@ -98,9 +98,10 @@ sealed class PowerTestForm : Form
 
         var heading = new Label
         {
-            Dock = DockStyle.Top, Height = 62, BackColor = Palette.Red, ForeColor = Color.White,
+            Dock = DockStyle.Top, Height = _maximum == 500 ? 86 : 62, BackColor = Palette.Red, ForeColor = Color.White,
             Font = new Font("Segoe UI", 11, FontStyle.Bold), TextAlign = ContentAlignment.MiddleCenter,
             Text = $"THIS TEST TRANSMITS UP TO {_maximum} W. USE A DUMMY LOAD ONLY.\n" +
+                   (_maximum == 500 ? "AURORA: TUNE 100 IS 500 WATTS.\n" : "") +
                    $"{_info.GetValueOrDefault("model", "model unknown")}   serial {_info.GetValueOrDefault("chassis_serial", "unknown")}   " +
                    $"{_info.GetValueOrDefault("callsign", "")}  {_info.GetValueOrDefault("name", "")}"
         };
