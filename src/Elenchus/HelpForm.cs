@@ -89,6 +89,10 @@ sealed class HelpForm : Form
               "Try a Practice run first: it moves the radio but never transmits. Afterwards, check your " +
               "transmit antenna and turn the antenna tuner back on.");
 
+        Paragraph("A radio may not show exactly 100 watts on every band. This is due to non-linearities in the " +
+              "power amplifier, and it is not a radio defect. RF power levels are within 10% of the rated value " +
+              "either way (90 to 110 watts on a 100 W radio). They also depend on the supply voltage.");
+
         Heading("Power alarms");
         Paragraph("Elenchus learns what is normal from the first three transmit cycles with the same settings, " +
               "then raises a red alarm, and marks the graph, if two cycles in a row show forward power down, " +
