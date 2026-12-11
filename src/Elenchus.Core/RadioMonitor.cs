@@ -19,6 +19,8 @@ public class RadioMonitor
     short _paStatus;
     readonly Queue<HistoryPoint> _history = new();
     bool _txSinceTick;
+    readonly Dictionary<string, string> _atu = new();
+    string _atuLogged = "";
     bool _onAir;
     string _txSource = "";
     long _txStarted;
@@ -81,6 +83,7 @@ public class RadioMonitor
         string status = body[(bar + 1)..];
         if (status.StartsWith("meter ")) Meter(status[6..]);
         else if (status.StartsWith("interlock ")) Interlock(status);
+        else if (status.StartsWith("atu ")) Atu(status);
     }
 
     void Meter(string text)
@@ -169,7 +172,8 @@ public class RadioMonitor
             Item("max PA temp", "PATEMP", "0.0", " C"),
             Item("max FPGA temp", "FPGATEMP", "0.0", " C"),
             Item("max fan", "MAINFAN", "0", " RPM"),
-            Item("min PA volts", "+13.8A", "0.00", " V"));
+            Item("min PA volts", "+13.8A", "0.00", " V"),
+            $"ATU {_atu.GetValueOrDefault("status", "n/a")}");
     }
 
     double? Latest(string name)
@@ -177,6 +181,28 @@ public class RadioMonitor
         foreach (var (id, def) in _defs)
             if (def.Name == name && _readings.TryGetValue(id, out var r) && r.Seen) return r.Last;
         return null;
+    }
+
+    /// Logs the antenna tuner state at connect and on every change.
+    void Atu(string status)
+    {
+        // The radio sometimes leaves fields out, so merge with what it said before.
+        foreach (var (key, value) in Protocol.KeyValues(status)) _atu[key] = value;
+        if (!_atu.TryGetValue("status", out var state)) return;
+
+        string Flag(string key) => _atu.GetValueOrDefault(key) switch { "1" => "yes", "0" => "no", _ => "n/a" };
+        string text = $"ATU {state}, enabled {Flag("atu_enabled")}, memories {Flag("memories_enabled")}, using memory {Flag("using_mem")}";
+        if (text == _atuLogged) return;
+        _atuLogged = text;
+
+        string severity = state switch
+        {
+            "TUNE_FAIL" or "TUNE_FAIL_BYPASS" => "warning",
+            "NONE" or "TUNE_NOT_STARTED" or "TUNE_IN_PROGRESS" or "TUNE_BYPASS" or "TUNE_SUCCESSFUL"
+                or "TUNE_OK" or "TUNE_ABORTED" or "TUNE_MANUAL_BYPASS" => "info",
+            _ => "new"
+        };
+        _rec.Event(severity, text, capture: severity != "info");
     }
 
     static int Rank(string severity) => severity switch { "fatal" => 3, "error" => 2, "warning" => 1, _ => 0 };

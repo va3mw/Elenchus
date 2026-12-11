@@ -3,6 +3,11 @@
 Version numbers are MAJOR.MINOR.PATCH. While MAJOR is 0 the program is still changing:
 MINOR goes up for new features and PATCH for fixes only.
 
+## 0.8.0 (2026-12-11)
+
+- Antenna tuner (ATU) status is logged at connect and on every change, with a warning for a
+  failed tune, and is included in each transmit summary
+
 ## 0.7.0 (2026-12-11)
 
 - **Graphs** button: a separate window plotting fan speed, FPGA temperature and PA temperature

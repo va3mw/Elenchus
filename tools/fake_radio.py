@@ -36,6 +36,13 @@ try:
         udp.sendto(meter_packet([(1, int(13.6 * 256)), (2, 42 * 64), (3, 1450), (4, int(swr * 128)), (5, 6 if 19 <= tick < 25 else 0), (6, 44 * 128 if 5 <= tick < 20 else 0), (7, 55 * 64)]), ("127.0.0.1", port))
         if tick == 5:
             send("S0|interlock state=TRANSMITTING reason= source=SW tx_allowed=1")
+        if tick == 2:
+            send("S0|atu status=TUNE_MANUAL_BYPASS atu_enabled=1 memories_enabled=0 using_mem=0")
+            send("S0|atu status=TUNE_MANUAL_BYPASS memories_enabled=0 using_mem=0")
+        if tick == 8:
+            send("S0|atu status=TUNE_IN_PROGRESS memories_enabled=0 using_mem=0")
+        if tick == 15:
+            send("S0|atu status=TUNE_FAIL_BYPASS memories_enabled=0 using_mem=0")
         if tick == 20:
             send("S0|interlock state=TX_FAULT reason=SOMETHING_NEW tx_allowed=0")
             send("S0|interlock state=NOT_READY reason=PA_FAULT tx_allowed=0")

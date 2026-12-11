@@ -15,6 +15,7 @@ during and after a problem.
   and fan RPM, plus a meter list with minimum and maximum values
 - **Graphs:** a pop-out window plots fan speed, FPGA and PA temperature over the last 5, 15
   or 60 minutes, with transmit periods shaded
+- **Tuner status:** ATU state is logged at connect and on every change
 - **Fault log:** radio messages, interlock faults, high SWR and PA status changes, each numbered
 - **Transmit health:** every transmission is logged with its source, duration, peak power,
   maximum SWR, temperatures and fan speed, and minimum PA volts
@@ -27,7 +28,7 @@ A transmission appears in the log like this (example values):
 
 ```
 Transmit started, source TUNE
-Transmit ended, source TUNE, 4.2 s: peak power 25.1 W, max SWR 1.32, max PA temp 41.0 C, max FPGA temp 55.0 C, max fan 1450 RPM, min PA volts 13.42 V
+Transmit ended, source TUNE, 4.2 s: peak power 25.1 W, max SWR 1.32, max PA temp 41.0 C, max FPGA temp 55.0 C, max fan 1450 RPM, min PA volts 13.42 V, ATU TUNE_SUCCESSFUL
 ```
 
 ## Versions
