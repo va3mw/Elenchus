@@ -25,6 +25,9 @@ public class RadioMonitor
     string _atuLogged = "";
     readonly Dictionary<string, Dictionary<string, string>> _slices = new();
     string _txAntenna = "";
+    readonly Dictionary<string, string> _transmit = new();
+    readonly PowerWatch _watch;
+    string _txUsedAntenna = "", _alarmSinceTick = "";
     bool _onAir;
     string _txSource = "";
     long _txStarted;
@@ -37,6 +40,7 @@ public class RadioMonitor
         _known = known;
         _rec = rec;
         _findings = findings ?? new Findings();
+        _watch = new PowerWatch(known.PowerDropPercent, known.ReflectedRisePercent);
     }
 
     public void Line(string line)
@@ -95,8 +99,11 @@ public class RadioMonitor
         else if (status.StartsWith("interlock ")) Interlock(status);
         else if (status.StartsWith("atu ")) Atu(status);
         else if (status.StartsWith("slice ")) Slice(status);
-        else if (status.StartsWith("transmit ") && Protocol.KeyValues(status).TryGetValue("tx_antenna", out var antenna))
-            _txAntenna = antenna;
+        else if (status.StartsWith("transmit "))
+        {
+            foreach (var (key, value) in Protocol.KeyValues(status)) _transmit[key] = value;
+            _txAntenna = _transmit.GetValueOrDefault("tx_antenna", _txAntenna);
+        }
     }
 
     void Meter(string text)
@@ -132,13 +139,14 @@ public class RadioMonitor
             _txSource = kv.GetValueOrDefault("source", "");
             _txStarted = Environment.TickCount64;
             _txWorst.Clear();
-            string antennaUsed = TxAntenna(kv.GetValueOrDefault("tx_client_handle", ""));
+            string antennaUsed = _txUsedAntenna = TxAntenna(kv.GetValueOrDefault("tx_client_handle", ""));
             _rec.Event("info", $"Transmit started{(_txSource == "" ? "" : ", source " + _txSource)}, antenna {antennaUsed}", capture: false);
         }
         else if (_onAir && state is not ("TRANSMITTING" or "PTT_REQUESTED"))
         {
             _onAir = false;
             _rec.Event("info", TxSummary(), capture: false);
+            CheckPower();
         }
         if (state == _interlock && reason == _reason) return;
         (_interlock, _reason) = (state, reason);
@@ -155,6 +163,33 @@ public class RadioMonitor
         }
         if (severity != "info")
             _rec.Event(severity, $"Interlock {state}{(reason == "" ? "" : ", reason " + reason)}", capture: true);
+    }
+
+    /// Gives the power watch one forward and reflected reading, with the settings in force.
+    void WatchPower()
+    {
+        if (_atu.GetValueOrDefault("status") == "TUNE_IN_PROGRESS") { _watch.Discard(); return; }
+        if (Latest("FWDPWR") is not { } forward || Latest("REFPWR") is not { } reflected) return;
+
+        string Setting(string key) => _transmit.GetValueOrDefault(key, "");
+        bool tune = Setting("tune") == "1";
+        int frequency = double.TryParse(Setting("freq"), CultureInfo.InvariantCulture, out var mhz) ? (int)Math.Round(mhz * 100) : 0;
+        var settings = new TxSettings(_txUsedAntenna, Setting("tx_slice_mode"), tune, frequency,
+            Setting(tune ? "tunepower" : "rfpower"), Setting("max_power_level"),
+            $"{_atu.GetValueOrDefault("status")} {_atu.GetValueOrDefault("using_mem")}");
+
+        static double Watts(double dbm) => Math.Pow(10, (dbm - 30) / 10);
+        _watch.Sample(settings, Watts(forward), Watts(reflected), Latest("POST_P"));
+    }
+
+    void CheckPower()
+    {
+        var result = _watch.EndTransmission();
+        if (result.Note != null) _rec.Event("info", result.Note, capture: false);
+        if (result.Forward != null) _rec.Event("alarm", result.Forward, capture: true);
+        if (result.Reflected != null) _rec.Event("alarm", result.Reflected, capture: true);
+        string marks = (result.Forward != null ? "F" : "") + (result.Reflected != null ? "R" : "");
+        if (marks != "") _alarmSinceTick = marks;
     }
 
     /// Records the worst value of each health meter seen during a transmission.
@@ -252,6 +287,7 @@ public class RadioMonitor
         lock (_gate)
         {
             MeterPackets++;
+            bool power = false;
             for (int i = 0; i + 4 <= payload.Length; i += 4)
             {
                 int id = BinaryPrimitives.ReadUInt16BigEndian(payload[i..]);
@@ -266,11 +302,14 @@ public class RadioMonitor
                 r.Count++; r.Seen = true;
                 _rec.Sample(def, raw, value);
                 TrackTx(def.Name, value);
+                if (def.Name == "FWDPWR") power = true;
                 if (def.Name == "FWDPWR") _peakForward = Math.Max(_peakForward ?? value, value);
                 if (def.Name == "REFPWR") _peakReflected = Math.Max(_peakReflected ?? value, value);
                 if (def.Unit == "SWR") CheckSwr(value);
                 if (def.Name == "PASTAT") CheckPaStatus(raw);
             }
+            // After the whole packet, so that forward and reflected belong together.
+            if (power && _onAir) WatchPower();
         }
     }
 
@@ -313,7 +352,8 @@ public class RadioMonitor
         // Power is the peak within the second, so that short transmissions still show.
         static double? Watts(double? dbm) => dbm is not { } d ? null : d <= 0 ? 0 : Math.Pow(10, (d - 30) / 10);
         var point = new HistoryPoint(DateTime.Now, Latest("MAINFAN"), LatestCelsius("FPGATEMP"), LatestCelsius("PATEMP"),
-            Watts(_peakForward ?? Latest("FWDPWR")), Watts(_peakReflected ?? Latest("REFPWR")), _onAir || _txSinceTick);
+            Watts(_peakForward ?? Latest("FWDPWR")), Watts(_peakReflected ?? Latest("REFPWR")), _onAir || _txSinceTick, _alarmSinceTick);
+        _alarmSinceTick = "";
         _txSinceTick = false;
         _peakForward = _peakReflected = null;
         if (point is { Fan: null, Fpga: null, Pa: null, Forward: null, Reflected: null }) return;
@@ -356,7 +396,7 @@ public class RadioMonitor
     }
 }
 
-public record HistoryPoint(DateTime Time, double? Fan, double? Fpga, double? Pa, double? Forward, double? Reflected, bool Tx);
+public record HistoryPoint(DateTime Time, double? Fan, double? Fpga, double? Pa, double? Forward, double? Reflected, bool Tx, string Alarm = "");
 
 public record MeterRow(int Id, string Name, string Source, string Num, string Unit, string Description,
     double? Value, double? Min, double? Max)

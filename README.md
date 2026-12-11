@@ -106,6 +106,23 @@ first to attach the note to them.
 **Copying:** select entries (Shift or Ctrl click), then press Ctrl+C or right-click.
 Untick **Auto-scroll events** to hold your place while reading.
 
+## Power alarms
+
+Elenchus takes the first three transmit cycles made with the same settings as normal. If two
+cycles in a row then show either of these, it logs a red **alarm** entry, saves the data
+around it and marks the power graph:
+
+| Alarm | Default | Judged in |
+| --- | --- | --- |
+| Forward power down | 15% | CW, digital modes, FM and TUNE |
+| Reflected power up, as a share of forward | 30% | all modes |
+
+It starts a new baseline, without alarming, when you change power (RF or tune), the power
+limit, antenna, mode, frequency (10 kHz steps), the tuner state, or the transmit audio level.
+Baselines last while the connection does. A fault already present in the first three cycles
+looks normal, so the SWR alarm still applies. Change the percentages with `powerDropPercent`
+and `reflectedRisePercent` in `dictionary.user.json`; 0 turns an alarm off.
+
 ## Firewall rule
 
 **You may have to add a Windows Firewall rule for Elenchus to work fully.** The meter readings
