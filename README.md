@@ -53,8 +53,11 @@ the connection. It never keys the transmitter or changes a setting.
 | Top bar | Check for update | Installs the latest release, after asking |
 | Top bar | Fix firewall | Adds the Windows Firewall rule, after asking |
 | Top bar | Report new codes | Shows unknown codes and your own additions, to send as a GitHub issue |
-| Top bar | Help (or F1) | Opens a short guide |
-| Top bar | About | Version and author |
+| Help menu | User guide (or F1) | Opens a short guide |
+| Help menu | Temperature units | Celsius or Fahrenheit on screen and in new transmit summaries |
+| Help menu | Install on this computer | Installs for your account, with shortcuts, after asking |
+| Help menu | Remove from this computer | Uninstalls it, after asking |
+| Help menu | About | Version and author |
 | Main window | Find radios | Searches your network for radios |
 | Main window | Mark | Adds a marker to the log and saves the data around it |
 | Main window | Graphs | Opens the power, fan and temperature graphs |
@@ -64,6 +67,13 @@ the connection. It never keys the transmitter or changes a setting.
 **Download:** get `Elenchus-<version>-win-x64.zip` from the
 [latest release](../../releases/latest), unzip it and run `Elenchus.exe`. Keep
 `dictionary.json` in the same folder.
+
+**Installing (optional):** open **Help**, then **Install on this computer**. Elenchus is
+copied to `%LOCALAPPDATA%\Programs\Elenchus`, with a shortcut on the desktop and a
+**Flex Radio** folder in the Start menu. No administrator rights are needed. The firewall
+rule belongs to the program's location, so press **Fix firewall** once in the installed copy
+if readings show `n/a`. Remove it from the Help menu, the Start menu or Windows' list of
+installed apps. Your logs, settings and `dictionary.user.json` are kept.
 
 **Or build it yourself:** install the .NET 10 SDK, then double-click `build.cmd`, or run
 `.\build.ps1` in PowerShell. The program is written to the `publish` folder.

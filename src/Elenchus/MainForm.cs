@@ -23,8 +23,7 @@ sealed partial class MainForm : Form
     readonly ToolStripButton _logs = new("Open log folder");
     readonly ToolStripButton _update = new("Check for update");
     readonly ToolStripButton _firewall = new("Fix firewall");
-    readonly ToolStripButton _help = new("Help");
-    readonly ToolStripButton _about = new("About");
+    readonly ToolStripDropDownButton _help = new("Help");
     readonly ToolStripButton _report = new("Report new codes");
     readonly Findings _findings = new();
     IReadOnlyList<Addition> _additions = KnownCodes.Load().Additions;
@@ -123,6 +122,7 @@ sealed partial class MainForm : Form
         layout.Controls.Add(_status, 0, 6);
         Controls.Add(layout);
 
+        Temperature.Fahrenheit = _settings.Fahrenheit;
         Controls.Add(BuildTopBar());   // added after the layout so that it takes the top edge first
         KeyPreview = true;
         KeyDown += (_, e) => { if (e.KeyCode == Keys.F1) { ShowHelp(); e.Handled = true; } };
@@ -188,10 +188,10 @@ sealed partial class MainForm : Form
         _powerTile.Set(Show(watts, "0", " W"), Live(watts, Palette.Purple));
 
         double? temp = Read("PATEMP");
-        _tempTile.Set(Show(temp, "0", " \u00B0C"), Live(temp, Palette.Teal));
+        _tempTile.Set(Show(temp, "0", " \u00B0" + Temperature.Letter), Live(temp, Palette.Teal));
 
         double? fpga = Read("FPGATEMP");
-        _fpgaTile.Set(Show(fpga, "0", " \u00B0C"), Live(fpga, Palette.Teal));
+        _fpgaTile.Set(Show(fpga, "0", " \u00B0" + Temperature.Letter), Live(fpga, Palette.Teal));
 
         double? voltsA = Read("+13.8A"), voltsB = Read("+13.8B"), fan = Read("MAINFAN");
         _voltATile.Set(Show(voltsA, "0.00", " V"), Live(voltsA, Palette.Blue));
@@ -324,7 +324,7 @@ sealed partial class MainForm : Form
         var session = _session;
         if (session == null) return;
 
-        var readings = session.Monitor.Meters();
+        var readings = Readings(session.Monitor);
         ShowMeters(readings);
         ShowTiles(readings, session.Monitor.TxState);
 
@@ -341,6 +341,8 @@ sealed partial class MainForm : Form
 
         if (session.Ended) await DisconnectAsync();
     }
+
+    static List<MeterRow> Readings(RadioMonitor monitor) => monitor.Meters().Select(Temperature.Show).ToList();
 
     void ShowEvents(RadioMonitor monitor)
     {

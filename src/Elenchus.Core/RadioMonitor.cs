@@ -183,12 +183,17 @@ public class RadioMonitor
         return head + ": " + string.Join(", ",
             Item("peak power", "FWDPWR", "0.0", " W", dbm => Math.Pow(10, (dbm - 30) / 10)),
             Item("max SWR", "SWR", "0.00"),
-            Item("max PA temp", "PATEMP", "0.0", " C"),
-            Item("max FPGA temp", "FPGATEMP", "0.0", " C"),
+            Item("max PA temp", "PATEMP", "0.0", " " + Temperature.Letter, v => Temperature.Chosen(Celsius("PATEMP", v))),
+            Item("max FPGA temp", "FPGATEMP", "0.0", " " + Temperature.Letter, v => Temperature.Chosen(Celsius("FPGATEMP", v))),
             Item("max fan", "MAINFAN", "0", " RPM"),
             Item("min PA volts", "+13.8A", "0.00", " V"),
             $"ATU {_atu.GetValueOrDefault("status", "n/a")}");
     }
+
+    double Celsius(string name, double value) =>
+        Temperature.Celsius(value, _defs.Values.FirstOrDefault(d => d.Name == name)?.Unit ?? "degC");
+
+    double? LatestCelsius(string name) => Latest(name) is { } v ? Celsius(name, v) : null;
 
     double? Latest(string name)
     {
@@ -300,14 +305,14 @@ public class RadioMonitor
     public void Note(string text) { lock (_gate) _rec.Event("info", text, capture: false); }
     public void Sent(string line) { lock (_gate) _rec.Traffic(">", line); }
 
-    /// The last hour of power, fan and temperature readings, one per second.
+    /// The last hour of power, fan and temperature (Celsius) readings, one per second.
     public List<HistoryPoint> History() { lock (_gate) return _history.ToList(); }
 
     void Remember()
     {
         // Power is the peak within the second, so that short transmissions still show.
         static double? Watts(double? dbm) => dbm is not { } d ? null : d <= 0 ? 0 : Math.Pow(10, (d - 30) / 10);
-        var point = new HistoryPoint(DateTime.Now, Latest("MAINFAN"), Latest("FPGATEMP"), Latest("PATEMP"),
+        var point = new HistoryPoint(DateTime.Now, Latest("MAINFAN"), LatestCelsius("FPGATEMP"), LatestCelsius("PATEMP"),
             Watts(_peakForward ?? Latest("FWDPWR")), Watts(_peakReflected ?? Latest("REFPWR")), _onAir || _txSinceTick);
         _txSinceTick = false;
         _peakForward = _peakReflected = null;

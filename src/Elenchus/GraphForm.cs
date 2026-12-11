@@ -13,13 +13,15 @@ sealed class GraphForm : Form
 
     record Trace(string Title, string Unit, double MinSpan, Color Colour, Func<HistoryPoint, double?> Value);
 
+    const string Degrees = "degrees";   // shown in whichever temperature unit is chosen
+
     static readonly Trace[] Traces =
     [
         new("Forward power", "W", 10, Palette.Green, p => p.Forward),
         new("Reflected power", "W", 1, Palette.Amber, p => p.Reflected),
         new("Main fan", "RPM", 200, Palette.Blue, p => p.Fan),
-        new("FPGA temp", "°C", 10, Palette.Purple, p => p.Fpga),
-        new("PA temp", "°C", 10, Palette.Red, p => p.Pa),
+        new("FPGA temp", Degrees, 10, Palette.Purple, p => p.Fpga),
+        new("PA temp", Degrees, 10, Palette.Red, p => p.Pa),
     ];
 
     readonly Plot _plot = new();
@@ -77,12 +79,14 @@ sealed class GraphForm : Form
     void DrawTrace(Graphics g, Trace trace, List<HistoryPoint> points, DateTime start, TimeSpan span, float top, float height)
     {
         var area = new RectangleF(62, top + 24, Math.Max(10, _plot.ClientSize.Width - 76), Math.Max(10, height - 44));
-        var values = points.Select(trace.Value).OfType<double>().ToList();
-        string title = $"{trace.Title} ({trace.Unit})";
+        bool temperature = trace.Unit == Degrees;
+        double? Value(HistoryPoint p) => trace.Value(p) is { } v ? temperature ? Temperature.Chosen(v) : v : null;
+        var values = points.Select(Value).OfType<double>().ToList();
+        string title = $"{trace.Title} ({(temperature ? "°" + Temperature.Letter : trace.Unit)})";
         string Number(double v) => v.ToString(trace.Unit == "RPM" ? "0" : "0.0", CultureInfo.InvariantCulture);
         if (values.Count > 0)
         {
-            double? now = trace.Value(points[^1]);
+            double? now = Value(points[^1]);
             title += $"   now {(now is { } n ? Number(n) : "n/a")}   min {Number(values.Min())}   max {Number(values.Max())}";
         }
         using var bold = new Font(Font, FontStyle.Bold);
@@ -113,7 +117,7 @@ sealed class GraphForm : Form
 
         // Keep a minimum range so that tiny changes do not look dramatic.
         double middle = (values.Min() + values.Max()) / 2;
-        double range = Math.Max(trace.MinSpan, (values.Max() - values.Min()) * 1.2);
+        double range = Math.Max(temperature && Temperature.Fahrenheit ? trace.MinSpan * 1.8 : trace.MinSpan, (values.Max() - values.Min()) * 1.2);
         double low = values.Min() >= 0 ? Math.Max(0, middle - range / 2) : middle - range / 2;
         double high = low + range;
         float Y(double v) => area.Bottom - (float)((v - low) / (high - low)) * area.Height;
@@ -134,7 +138,7 @@ sealed class GraphForm : Form
         }
         foreach (var p in points)
         {
-            if (trace.Value(p) is { } v) line.Add(new PointF(X(p.Time), Y(v)));
+            if (Value(p) is { } v) line.Add(new PointF(X(p.Time), Y(v)));
             else Flush();
         }
         Flush();
