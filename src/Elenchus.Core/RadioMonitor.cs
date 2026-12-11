@@ -1,0 +1,228 @@
+using System.Buffers.Binary;
+using System.Globalization;
+
+namespace Elenchus;
+
+/// Interprets radio traffic. All entry points lock, because TCP, UDP and UI run on separate tasks.
+public class RadioMonitor
+{
+    class Reading { public double Last, Min, Max, Low, High; public int Count; public bool Seen; }
+
+    readonly object _gate = new();
+    readonly KnownCodes _known;
+    readonly Recorder _rec;
+    readonly Dictionary<int, MeterDef> _defs = new();
+    readonly Dictionary<int, Reading> _readings = new();
+    readonly HashSet<string> _unknown = new();
+    string _interlock = "", _reason = "";
+    bool _swrHigh;
+    short _paStatus;
+    bool _onAir;
+
+    public string Version { get; private set; } = "?";
+    public long MeterPackets { get; private set; }
+
+    public RadioMonitor(KnownCodes known, Recorder rec) { _known = known; _rec = rec; }
+
+    public void Line(string line)
+    {
+        lock (_gate)
+        {
+            _rec.Traffic("<", line);
+            if (line.Length < 2) return;
+            switch (line[0])
+            {
+                case 'V': Version = line[1..]; break;
+                case 'H': break;
+                case 'M': Message(line[1..]); break;
+                case 'S': Status(line[1..]); break;
+                case 'R': Reply(line[1..]); break;
+                default: Unknown("line type", line[..1], line); break;
+            }
+        }
+    }
+
+    void Unknown(string kind, string value, string context)
+    {
+        if (_unknown.Add(kind + "|" + value))
+            _rec.Event("new", $"Unrecognized {kind} '{value}': {context}", capture: true);
+    }
+
+    void Message(string body)
+    {
+        int bar = body.IndexOf('|');
+        if (bar < 0 || !Protocol.TryHex(body[..bar], out uint code)) { Unknown("message format", body, body); return; }
+        string key = $"0x{code:X8}", text = body[(bar + 1)..], severity = Protocol.Severity(code);
+        bool known = _known.Messages.Keys.Any(k => Protocol.TryHex(k, out var v) && v == code);
+        _rec.Event(severity, $"{key} {text}{(known ? "" : " (not in dictionary)")}", capture: severity != "info" || !known);
+    }
+
+    void Reply(string body)
+    {
+        var parts = body.Split('|', 3);
+        if (parts.Length < 2) return;
+        if (!Protocol.TryHex(parts[1], out uint code)) return;
+        if (code >> 28 == 1) return;
+        if (code != 0)
+            _rec.Event("reply", $"Command {parts[0]} returned 0x{code:X8} {(parts.Length > 2 ? parts[2] : "")}", capture: false);
+        else if (parts.Length > 2 && parts[2].Contains(".nam="))
+            AddMeters(parts[2]);
+    }
+
+    void Status(string body)
+    {
+        int bar = body.IndexOf('|');
+        if (bar < 0) return;
+        string status = body[(bar + 1)..];
+        if (status.StartsWith("meter ")) Meter(status[6..]);
+        else if (status.StartsWith("interlock ")) Interlock(status);
+    }
+
+    void Meter(string text)
+    {
+        if (text.TrimEnd().EndsWith("removed"))
+        {
+            if (int.TryParse(text.Split(' ')[0], out int id)) { _defs.Remove(id); _readings.Remove(id); }
+        }
+        else AddMeters(text);
+    }
+
+    void AddMeters(string text)
+    {
+        foreach (var d in Protocol.MeterDefs(text))
+        {
+            if (_defs.TryGetValue(d.Id, out var old) && old == d) continue;
+            _defs[d.Id] = d;
+            _readings.Remove(d.Id);
+            _rec.Definition(d);
+        }
+    }
+
+    void Interlock(string status)
+    {
+        var kv = Protocol.KeyValues(status);
+        if (!kv.TryGetValue("state", out var state)) return;
+        string reason = kv.GetValueOrDefault("reason", "");
+        // Log each transmission, so there is a numbered entry to attach a note to.
+        if (state == "TRANSMITTING" && !_onAir)
+        {
+            _onAir = true;
+            string source = kv.GetValueOrDefault("source", "");
+            _rec.Event("info", $"Transmit started{(source == "" ? "" : ", source " + source)}", capture: false);
+        }
+        else if (_onAir && state is not ("TRANSMITTING" or "PTT_REQUESTED"))
+        {
+            _onAir = false;
+            _rec.Event("info", "Transmit ended", capture: false);
+        }
+        if (state == _interlock && reason == _reason) return;
+        (_interlock, _reason) = (state, reason);
+
+        string severity = "info";
+        if (_known.InterlockStates.TryGetValue(state, out var stateSeverity)) severity = stateSeverity;
+        else Unknown("interlock state", state, status);
+
+        if (reason != "")
+        {
+            var match = _known.InterlockReasons.FirstOrDefault(k => k.Key.EndsWith(':') ? reason.StartsWith(k.Key) : reason == k.Key);
+            if (match.Key == null) Unknown("interlock reason", reason, status);
+            else if (Rank(match.Value) > Rank(severity)) severity = match.Value;
+        }
+        if (severity != "info")
+            _rec.Event(severity, $"Interlock {state}{(reason == "" ? "" : ", reason " + reason)}", capture: true);
+    }
+
+    static int Rank(string severity) => severity switch { "fatal" => 3, "error" => 2, "warning" => 1, _ => 0 };
+
+    public void MeterPacket(ReadOnlySpan<byte> payload)
+    {
+        lock (_gate)
+        {
+            MeterPackets++;
+            for (int i = 0; i + 4 <= payload.Length; i += 4)
+            {
+                int id = BinaryPrimitives.ReadUInt16BigEndian(payload[i..]);
+                short raw = BinaryPrimitives.ReadInt16BigEndian(payload[(i + 2)..]);
+                if (!_defs.TryGetValue(id, out var def)) continue;
+                double value = def.Scale(raw);
+                if (!_readings.TryGetValue(id, out var r)) _readings[id] = r = new Reading();
+                if (r.Count == 0) r.Min = r.Max = value;
+                if (!r.Seen) r.Low = r.High = value;
+                r.Low = Math.Min(r.Low, value); r.High = Math.Max(r.High, value);
+                r.Last = value; r.Min = Math.Min(r.Min, value); r.Max = Math.Max(r.Max, value);
+                r.Count++; r.Seen = true;
+                _rec.Sample(def, raw, value);
+                if (def.Unit == "SWR") CheckSwr(value);
+                if (def.Name == "PASTAT") CheckPaStatus(raw);
+            }
+        }
+    }
+
+    void CheckSwr(double swr)
+    {
+        if (_interlock != "TRANSMITTING") { _swrHigh = false; return; }
+        if (!_swrHigh && swr >= _known.SwrAlarm)
+        {
+            _swrHigh = true;
+            _rec.Event("warning", string.Create(CultureInfo.InvariantCulture, $"High SWR {swr:0.00} (alarm at {_known.SwrAlarm:0.0})"), capture: true);
+        }
+    }
+
+    void CheckPaStatus(short raw)
+    {
+        if (raw == _paStatus) return;
+        _paStatus = raw;
+        if (raw != 0) _rec.Event("warning", $"PA fault status bits 0x{(ushort)raw:X2} (meaning not yet known)", capture: true);
+    }
+
+    /// An operator's comment. Captured like a marker so the surrounding data is kept.
+    public void UserNote(string text, IReadOnlyList<long>? about = null)
+    {
+        lock (_gate) _rec.Event("note", NoteText(text, about), capture: true, about);
+    }
+
+    public static string NoteText(string text, IReadOnlyList<long>? about) =>
+        about is { Count: > 0 } ? $"(on {string.Join(", ", about.Select(n => "#" + n))}) {text}" : text;
+
+    public void Mark() { lock (_gate) _rec.Event("mark", "Operator marker", capture: true); }
+    public void Note(string text) { lock (_gate) _rec.Event("info", text, capture: false); }
+    public void Sent(string line) { lock (_gate) _rec.Traffic(">", line); }
+
+    /// Once per second: write min/max summaries, then reset the window.
+    public void Tick()
+    {
+        lock (_gate)
+            foreach (var (id, r) in _readings)
+            {
+                if (r.Count == 0 || !_defs.TryGetValue(id, out var d)) continue;
+                _rec.Summary(_interlock, d, r.Last, r.Min, r.Max, r.Count);
+                r.Count = 0;
+            }
+    }
+
+    public string TxState { get { lock (_gate) return _interlock; } }
+
+    public List<MeterRow> Meters()
+    {
+        lock (_gate)
+            return _defs.Values.Select(d =>
+            {
+                _readings.TryGetValue(d.Id, out var r);
+                bool seen = r is { Seen: true };
+                return new MeterRow(d.Id, d.Name, d.Source, d.Num, d.Unit, d.Description,
+                    seen ? r!.Last : null, seen ? r!.Low : null, seen ? r!.High : null);
+            }).ToList();
+    }
+
+    public List<EventEntry> EventsAfter(long sequence)
+    {
+        lock (_gate) return _rec.Events.Where(e => e.Sequence > sequence).ToList();
+    }
+}
+
+public record MeterRow(int Id, string Name, string Source, string Num, string Unit, string Description,
+    double? Value, double? Min, double? Max)
+{
+    public bool IsKey => Unit is "Volts" or "Amps" or "RPM" or "degC" or "degF" or "SWR" or "bits"
+        || Name is "FWDPWR" or "REFPWR";
+}

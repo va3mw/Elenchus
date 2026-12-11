@@ -1,0 +1,24 @@
+{
+  "swrAlarm": 2.5,
+  "messages": {
+    "0x10000001": "Client connected",
+    "0x31000002": "No transmitter",
+    "0x31000003": "Interlock is preventing transmission",
+    "0x31000005": "FPGA temperature warning",
+    "0x3100000C": "PA protection fault (see message text)",
+    "0xF3000002": "FPGA temperature error",
+    "0xF3000003": "Reverse power error",
+    "0xF3000004": "Over temperature"
+  },
+  "interlockStates": {
+    "RECEIVE": "info", "READY": "info", "NOT_READY": "info",
+    "PTT_REQUESTED": "info", "TRANSMITTING": "info", "UNKEY_REQUESTED": "info",
+    "TX_FAULT": "error", "TIMEOUT": "warning", "STUCK_INPUT": "error"
+  },
+  "interlockReasons": {
+    "RCA_TXREQ": "info", "ACC_TXREQ": "info", "BAD_MODE": "warning",
+    "TUNED_TOO_FAR": "warning", "OUT_OF_BAND": "warning", "OUT_OF_PA_RANGE": "warning",
+    "CLIENT_TX_INHIBIT": "warning", "XVTR_RX_ONLY": "warning", "NO_TX_ASSIGNED": "warning",
+    "PA_FAULT": "error", "AMP:": "warning", "ANT:": "warning"
+  }
+}
