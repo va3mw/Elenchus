@@ -26,13 +26,14 @@ for line in buf.decode().splitlines():
         port = int(line.split()[-1])
 
 defs = [(1, "RAD", "+13.8A", "Volts"), (2, "TX-", "PATEMP", "degC"),
-        (3, "RAD", "MAINFAN", "RPM"), (4, "TX-", "SWR", "SWR"), (5, "RAD", "PASTAT", "bits")]
+        (3, "RAD", "MAINFAN", "RPM"), (4, "TX-", "SWR", "SWR"), (5, "RAD", "PASTAT", "bits"),
+        (6, "TX-", "FWDPWR", "dBm"), (7, "RAD", "FPGATEMP", "degC")]
 send("R99|0|meter " + "".join(f"{i}.src={s}#{i}.num=0#{i}.nam={n}#{i}.unit={u}#" for i, s, n, u in defs))
 
 try:
     for tick in range(40):
         swr = 3.2 if 10 <= tick < 20 else 1.2
-        udp.sendto(meter_packet([(1, int(13.6 * 256)), (2, 42 * 64), (3, 1450), (4, int(swr * 128)), (5, 6 if 19 <= tick < 25 else 0)]), ("127.0.0.1", port))
+        udp.sendto(meter_packet([(1, int(13.6 * 256)), (2, 42 * 64), (3, 1450), (4, int(swr * 128)), (5, 6 if 19 <= tick < 25 else 0), (6, 44 * 128 if 5 <= tick < 20 else 0), (7, 55 * 64)]), ("127.0.0.1", port))
         if tick == 5:
             send("S0|interlock state=TRANSMITTING reason= source=SW tx_allowed=1")
         if tick == 20:
