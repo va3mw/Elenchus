@@ -50,6 +50,7 @@ the connection. It never keys the transmitter or changes a setting.
 | Where | Button | What it does |
 | --- | --- | --- |
 | Top bar | Power test | **Transmits.** Tests each band into a dummy load and writes a support report |
+| Top bar | Past tests | Reads back saved power test reports |
 | Top bar | Open log folder | Shows the log files |
 | Top bar | Check for update | Installs the latest release, after asking |
 | Top bar | Fix firewall | Adds the Windows Firewall rule, after asking |
@@ -123,7 +124,12 @@ must be running with a transmit slice.
    about 500 W.
 4. Press **Report**, then copy it into your ticket.
 
-It stops on a radio fault, SWR of 2.0 or more, lost meter data, or if the antenna, frequency
+Every test is saved as it goes, named by date, time and serial number, in
+`Documents\Elenchus\logs\power-tests`. Press **Past tests** to read or copy one later. Log
+clean-up does not remove them.
+
+The **whole test ends** if SWR rises by 0.3 or more above its usual value on that band, which
+suggests the dummy load is failing. A band stops on a radio fault, SWR of 2.0 or more, lost meter data, or if the antenna, frequency
 or power changes. **STOP** or Esc stops it, and a 20 second transmit time-out is set in the
 radio as a backstop. Elenchus does not key unless the radio reports the band, antenna and
 power that were asked for. **Practice run** does everything except transmit. Afterwards,

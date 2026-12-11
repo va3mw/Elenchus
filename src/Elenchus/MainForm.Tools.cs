@@ -12,7 +12,7 @@ sealed partial class MainForm
             Dock = DockStyle.Top, GripStyle = ToolStripGripStyle.Hidden, Padding = new Padding(8, 2, 8, 2),
             BackColor = Color.White
         };
-        bar.Items.AddRange(new ToolStripItem[] { _powerTest, new ToolStripSeparator(), _logs, new ToolStripSeparator(), _update, new ToolStripSeparator(),
+        bar.Items.AddRange(new ToolStripItem[] { _powerTest, _pastTests, new ToolStripSeparator(), _logs, new ToolStripSeparator(), _update, new ToolStripSeparator(),
             _firewall, new ToolStripSeparator(), _report,
             new ToolStripSeparator(), _help });
         _logs.Click += (_, _) => OpenLogs();
@@ -20,6 +20,11 @@ sealed partial class MainForm
         _firewall.Click += async (_, _) => await FixFirewallAsync();
         _report.Click += (_, _) => ShowReport();
         _powerTest.Click += (_, _) => ShowPowerTest();
+        _pastTests.Click += (_, _) =>
+        {
+            using var form = new PastTestsForm(_logRoot) { Icon = Icon };
+            form.ShowDialog(this);
+        };
         BuildHelpMenu();
         CountFindings();
         return bar;

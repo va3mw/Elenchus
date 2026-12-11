@@ -55,6 +55,7 @@ sealed class HelpForm : Form
 
         Heading("Top bar");
         Item("Power test", "Tests output on each band into a dummy load and writes a report for support.");
+        Item("Past tests", "Reads back saved power test reports. No radio is needed.");
         Item("Open log folder", "Shows the saved log files.");
         Item("Check for update", "Looks for a newer release and installs it if you agree.");
         Item("Fix firewall", "Adds the Windows Firewall rule needed for meter data.");
@@ -83,7 +84,8 @@ sealed class HelpForm : Form
         Paragraph("Only into a dummy load rated for the radio's full power: 500 W for Aurora, otherwise 100 W. " +
               "Enter your ticket number, confirm the load and its antenna port, then test one band at a time. " +
               "Each band is a 10 second carrier at TUNE setting 10, then 100 if the first was good.");
-        Paragraph("STOP or the Esc key ends a transmission. Be able to switch the radio off as a last resort. " +
+        Paragraph("The whole test ends if SWR rises by 0.3 or more, since that suggests the dummy load is failing. " +
+              "STOP or the Esc key ends a transmission. Be able to switch the radio off as a last resort. " +
               "Try a Practice run first: it moves the radio but never transmits. Afterwards, check your " +
               "transmit antenna and turn the antenna tuner back on.");
 
