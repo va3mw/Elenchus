@@ -3,6 +3,12 @@
 Version numbers are MAJOR.MINOR.PATCH. While MAJOR is 0 the program is still changing:
 MINOR goes up for new features and PATCH for fixes only.
 
+## 0.18.0 (2026-12-11)
+
+- **Power test**: band by band output test into a dummy load, with confirmations, live
+  gauges, a practice mode and a report to paste into a support ticket. This is the first
+  feature that transmits
+
 ## 0.17.0 (2026-12-11)
 
 - Set your own **power alarm limits** under Help

@@ -26,6 +26,9 @@ public class RadioMonitor
     readonly Dictionary<string, Dictionary<string, string>> _slices = new();
     string _txAntenna = "";
     readonly Dictionary<string, string> _transmit = new();
+    readonly Dictionary<string, string> _info = new();
+    readonly Dictionary<string, GuiClient> _clients = new();
+    string _interlockTimeout = "";
     readonly PowerWatch _watch = new();
     string _txUsedAntenna = "", _alarmSinceTick = "";
     bool _onAir;
@@ -81,6 +84,7 @@ public class RadioMonitor
         var parts = body.Split('|', 3);
         if (parts.Length < 2) return;
         if (parts.Length > 2) _findings.Radio(parts[2]);
+        if (parts.Length > 2 && parts[2].Contains("chassis_serial=")) ReadInfo(parts[2]);
         if (!Protocol.TryHex(parts[1], out uint code)) return;
         if (code >> 28 == 1) return;
         if (code != 0)
@@ -98,6 +102,7 @@ public class RadioMonitor
         else if (status.StartsWith("interlock ")) Interlock(status);
         else if (status.StartsWith("atu ")) Atu(status);
         else if (status.StartsWith("slice ")) Slice(status);
+        else if (status.StartsWith("client ")) Client(status);
         else if (status.StartsWith("transmit "))
         {
             foreach (var (key, value) in Protocol.KeyValues(status)) _transmit[key] = value;
@@ -128,6 +133,7 @@ public class RadioMonitor
     void Interlock(string status)
     {
         var kv = Protocol.KeyValues(status);
+        if (kv.TryGetValue("timeout", out var timeout)) _interlockTimeout = timeout;
         if (!kv.TryGetValue("state", out var state)) return;
         string reason = kv.GetValueOrDefault("reason", "");
         // Log each transmission, so there is a numbered entry to attach a note to.
@@ -234,6 +240,51 @@ public class RadioMonitor
         foreach (var (id, def) in _defs)
             if (def.Name == name && _readings.TryGetValue(id, out var r) && r.Seen) return r.Last;
         return null;
+    }
+
+    /// The info reply is name=value pairs separated by commas, some values in quotes.
+    void ReadInfo(string reply)
+    {
+        foreach (System.Text.RegularExpressions.Match pair in
+                 System.Text.RegularExpressions.Regex.Matches(reply, "([A-Za-z0-9_]+)=(\"([^\"]*)\"|[^,]*)"))
+            _info[pair.Groups[1].Value] = pair.Groups[3].Success ? pair.Groups[3].Value : pair.Groups[2].Value;
+    }
+
+    /// Tracks the SmartSDR and Maestro sessions, which the power test works through.
+    void Client(string status)
+    {
+        var words = status.Split(' ');
+        if (words.Length < 3) return;
+        if (words[2] == "disconnected") { _clients.Remove(words[1]); return; }
+        var kv = Protocol.KeyValues(status);
+        if (!kv.TryGetValue("client_id", out var id) || id == "") return;
+        _clients[words[1]] = new GuiClient(words[1], id, kv.GetValueOrDefault("program", ""), kv.GetValueOrDefault("station", ""));
+    }
+
+    public List<GuiClient> GuiClients() { lock (_gate) return _clients.Values.ToList(); }
+
+    /// A snapshot for the power test. The transmit slice is the given client's.
+    public RadioState State(string clientHandle)
+    {
+        lock (_gate)
+        {
+            static double? Watts(double? dbm) => dbm is not { } d ? null : d <= 0 ? 0 : Math.Pow(10, (d - 30) / 10);
+            var slice = _slices.FirstOrDefault(s => s.Value.GetValueOrDefault("tx") == "1"
+                && string.Equals(s.Value.GetValueOrDefault("client_handle"), clientHandle, StringComparison.OrdinalIgnoreCase));
+            return new RadioState(_interlock, _reason, _atu.GetValueOrDefault("status", ""), MeterPackets,
+                new Dictionary<string, string>(_transmit), new Dictionary<string, string>(_info),
+                slice.Value == null ? null : new Dictionary<string, string>(slice.Value), slice.Key, _interlockTimeout,
+                Watts(Latest("FWDPWR")), Watts(Latest("REFPWR")), Latest("SWR"),
+                Latest("+13.8A"), Latest("+13.8B"), Latest("PACURRENT"), LatestCelsius("PATEMP"));
+        }
+    }
+
+    /// Warnings and faults logged since a moment (UTC), for the test report.
+    public List<string> ProblemsSince(DateTime time)
+    {
+        lock (_gate)
+            return _rec.Events.Where(e => e.Time.ToUniversalTime() >= time && e.Severity is "warning" or "error" or "fatal")
+                .Select(e => e.Text).ToList();
     }
 
     /// Keeps what each slice last said. The radio usually sends only the fields that changed.

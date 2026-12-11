@@ -9,8 +9,9 @@ public static class AppInfo
     public static string Version => typeof(AppInfo).Assembly.GetName().Version!.ToString(3);
 }
 
-/// One connection to a radio. Read-only: sends only identification, subscription and ping commands.
-public sealed class Session : IAsyncDisposable
+/// One connection to a radio. On its own it sends only identification, subscription and ping
+/// commands. The power test, run by the operator, is the only thing that sends anything else.
+public sealed class Session : IAsyncDisposable, IRadioControl
 {
     readonly TcpClient _tcp;
     readonly UdpClient _udp = new(new IPEndPoint(IPAddress.Any, 0));
@@ -46,12 +47,25 @@ public sealed class Session : IAsyncDisposable
         return session;
     }
 
+    readonly SemaphoreSlim _writing = new(1, 1);
+
     async Task Send(string command)
     {
-        string line = $"C{++_sequence}|{command}";
-        Monitor.Sent(line);
-        await _tcp.GetStream().WriteAsync(Encoding.UTF8.GetBytes(line + "\n"), _stop.Token);
+        // The ping loop and the power test both write, so take turns.
+        await _writing.WaitAsync(_stop.Token);
+        try
+        {
+            string line = $"C{++_sequence}|{command}";
+            Monitor.Sent(line);
+            await _tcp.GetStream().WriteAsync(Encoding.UTF8.GetBytes(line + "\n"), _stop.Token);
+        }
+        finally { _writing.Release(); }
     }
+
+    public Task SendAsync(string command) => Send(command);
+    public List<GuiClient> GuiClients() => Monitor.GuiClients();
+    public RadioState State(string clientHandle) => Monitor.State(clientHandle);
+    public IReadOnlyList<string> ProblemsSince(DateTime time) => Monitor.ProblemsSince(time);
 
     /// Runs a loop and ends the whole session if it fails or returns.
     async Task Guard(string name, Func<Task> body)
@@ -88,7 +102,7 @@ public sealed class Session : IAsyncDisposable
         await Send($"client udpport {((IPEndPoint)_udp.Client.LocalEndPoint!).Port}");
         await Send("info");
         await Send("version");
-        foreach (var what in new[] { "meter all", "radio all", "tx all", "atu all", "amplifier all", "slice all" })
+        foreach (var what in new[] { "meter all", "radio all", "tx all", "atu all", "amplifier all", "slice all", "client all" })
             await Send("sub " + what);
         await Send("meter list");
         for (int second = 1; ; second++)

@@ -40,7 +40,7 @@ Transmit ended, source TUNE, 4.2 s: peak power 25.1 W, max SWR 1.32, max PA temp
 The version is in the window title and in each log. [CHANGELOG.md](CHANGELOG.md) lists what
 changed. Please quote the version when you report a problem.
 
-## It does not touch your radio's settings
+## It leaves your radio alone, except for the Power test
 
 Elenchus only identifies itself, subscribes to status and meters, and pings to keep an eye on
 the connection. It never keys the transmitter or changes a setting.
@@ -49,6 +49,7 @@ the connection. It never keys the transmitter or changes a setting.
 
 | Where | Button | What it does |
 | --- | --- | --- |
+| Top bar | Power test | **Transmits.** Tests each band into a dummy load and writes a support report |
 | Top bar | Open log folder | Shows the log files |
 | Top bar | Check for update | Installs the latest release, after asking |
 | Top bar | Fix firewall | Adds the Windows Firewall rule, after asking |
@@ -106,6 +107,30 @@ first to attach the note to them.
 
 **Copying:** select entries (Shift or Ctrl click), then press Ctrl+C or right-click.
 Untick **Auto-scroll events** to hold your place while reading.
+
+## Power test
+
+**This transmits.** Use a dummy load rated for the radio's full power: **500 W** for Aurora
+radios (serial number third group starts with `05`), otherwise **100 W**. SmartSDR or Maestro
+must be running with a transmit slice.
+
+1. Connect, then press **Power test**.
+2. Enter the support ticket number, choose the antenna port with the dummy load, enter the
+   load's rating and confirm each statement.
+3. For each band press **Test this band** and confirm, or **Skip band**. Elenchus changes
+   band, bypasses the tuner, and sends 10 seconds at TUNE setting 10, then 10 seconds at 100
+   if the first passed. On Aurora, TUNE settings are a percentage: 10 is about 50 W and 100
+   about 500 W.
+4. Press **Report**, then copy it into your ticket.
+
+It stops on a radio fault, SWR of 2.0 or more, lost meter data, or if the antenna, frequency
+or power changes. **STOP** or Esc stops it, and a 20 second transmit time-out is set in the
+radio as a backstop. Elenchus does not key unless the radio reports the band, antenna and
+power that were asked for. **Practice run** does everything except transmit. Afterwards,
+check your transmit antenna and turn the antenna tuner back on.
+
+Bands are 160 m to 6 m without 60 m, at North American band centres (6 m at 50.313 MHz). On
+100 W radios, DC voltage under load below 13.0 V is flagged (you can change the figure).
 
 ## Power alarms
 

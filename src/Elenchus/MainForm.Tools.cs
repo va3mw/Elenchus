@@ -2,7 +2,7 @@ using System.Diagnostics;
 
 namespace Elenchus.App;
 
-/// The top bar (log folder, update, firewall, report, help menu) and the pop-out windows.
+/// The top bar (power test, log folder, update, firewall, report, help menu) and the pop-out windows.
 sealed partial class MainForm
 {
     ToolStrip BuildTopBar()
@@ -12,13 +12,14 @@ sealed partial class MainForm
             Dock = DockStyle.Top, GripStyle = ToolStripGripStyle.Hidden, Padding = new Padding(8, 2, 8, 2),
             BackColor = Color.White
         };
-        bar.Items.AddRange(new ToolStripItem[] { _logs, new ToolStripSeparator(), _update, new ToolStripSeparator(),
+        bar.Items.AddRange(new ToolStripItem[] { _powerTest, new ToolStripSeparator(), _logs, new ToolStripSeparator(), _update, new ToolStripSeparator(),
             _firewall, new ToolStripSeparator(), _report,
             new ToolStripSeparator(), _help });
         _logs.Click += (_, _) => OpenLogs();
         _update.Click += async (_, _) => await UpdateAsync();
         _firewall.Click += async (_, _) => await FixFirewallAsync();
         _report.Click += (_, _) => ShowReport();
+        _powerTest.Click += (_, _) => ShowPowerTest();
         BuildHelpMenu();
         CountFindings();
         return bar;
@@ -80,6 +81,17 @@ sealed partial class MainForm
         {
             MessageBox.Show(this, $"Could not read the log folder: {e.Message}", "Clean up logs");
         }
+    }
+
+    void ShowPowerTest()
+    {
+        if (_session == null)
+        {
+            MessageBox.Show(this, "Connect to the radio first, with SmartSDR or Maestro running.", "Power test");
+            return;
+        }
+        using var form = new PowerTestForm(_session) { Icon = Icon };
+        form.ShowDialog(this);
     }
 
     void ShowAlarmLimits()

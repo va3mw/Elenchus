@@ -47,13 +47,14 @@ sealed class HelpForm : Form
               "compares the answers, and goes on until the weak point shows.");
         Paragraph("This program does the same with your radio. It watches everything the radio reports and " +
               "keeps the evidence, so that when something goes wrong you can see what led up to it. " +
-              "It only listens: it never keys the transmitter or changes a radio setting.");
+              "It only listens, except for the Power test, which you start and confirm yourself.");
 
         Heading("Getting started");
         Paragraph("Type the radio's IP address and press Enter, or press Find radios and pick one from the " +
               "list. Then leave Elenchus running next to SmartSDR while you operate.");
 
         Heading("Top bar");
+        Item("Power test", "Tests output on each band into a dummy load and writes a report for support.");
         Item("Open log folder", "Shows the saved log files.");
         Item("Check for update", "Looks for a newer release and installs it if you agree.");
         Item("Fix firewall", "Adds the Windows Firewall rule needed for meter data.");
@@ -77,6 +78,14 @@ sealed class HelpForm : Form
         Paragraph("Every entry is numbered. Each transmission shows its source and antenna, then a summary " +
               "with peak power, SWR, temperatures, fan speed, PA volts and tuner status. Hover over a " +
               "long entry to read all of it.");
+
+        Heading("Power test (this one transmits)");
+        Paragraph("Only into a dummy load rated for the radio's full power: 500 W for Aurora, otherwise 100 W. " +
+              "Enter your ticket number, confirm the load and its antenna port, then test one band at a time. " +
+              "Each band is a 10 second carrier at TUNE setting 10, then 100 if the first was good.");
+        Paragraph("STOP or the Esc key ends a transmission. Be able to switch the radio off as a last resort. " +
+              "Try a Practice run first: it moves the radio but never transmits. Afterwards, check your " +
+              "transmit antenna and turn the antenna tuner back on.");
 
         Heading("Power alarms");
         Paragraph("Elenchus learns what is normal from the first three transmit cycles with the same settings, " +
