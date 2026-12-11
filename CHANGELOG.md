@@ -3,6 +3,11 @@
 Version numbers are MAJOR.MINOR.PATCH. While MAJOR is 0 the program is still changing:
 MINOR goes up for new features and PATCH for fixes only.
 
+## 0.12.0 (2026-12-11)
+
+- **About** box with the version and authors
+- Screenshot added to the README
+
 ## 0.11.1 (2026-12-11)
 
 - A typing mistake in a hand-edited `dictionary.json` no longer stops the program from

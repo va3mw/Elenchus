@@ -9,6 +9,8 @@ during and after a problem.
 > This is an early, independent amateur radio project. It is not an official FlexRadio
 > product and is not supported by FlexRadio. So far it has been tried on an AU-520.
 
+![The Elenchus main window beside the power, fan and temperature graphs](docs/screenshot.png)
+
 ## What it does
 
 - **Live readings:** TX state, SWR, forward power, PA and FPGA temperature, supply voltages
@@ -49,6 +51,7 @@ the connection. It never keys the transmitter or changes a setting.
 | Top bar | Check for update | Installs the latest release, after asking |
 | Top bar | Fix firewall | Adds the Windows Firewall rule, after asking |
 | Top bar | Help (or F1) | Opens a short guide |
+| Top bar | About | Version and author |
 | Main window | Find radios | Searches your network for radios |
 | Main window | Mark | Adds a marker to the log and saves the data around it |
 | Main window | Graphs | Opens the power, fan and temperature graphs |
@@ -65,7 +68,7 @@ the connection. It never keys the transmitter or changes a setting.
 It runs on 64-bit Windows, and the built program does not need .NET installed. It is not code
 signed, so Windows SmartScreen may warn you the first time.
 
-**Updating:** from version 0.11.1, press **Check for update**. If there is a newer release,
+**Updating:** from version 0.12.0, press **Check for update**. If there is a newer release,
 Elenchus asks first, then downloads it, checks it against the checksum GitHub publishes,
 installs it in the same folder and restarts. Your settings, logs and firewall rule stay. If
 you edited `dictionary.json`, your copy is saved as `dictionary.previous.json`.
@@ -142,6 +145,10 @@ If you identify a new code, please open an issue or a pull request.
 - Normal ranges for voltage, temperature and fan speed are not judged.
 - Meters differ between radio models, and some tiles may show `n/a`.
 - SmartLink is not supported. Use your LAN or a VPN.
+
+## Author
+
+Michael Walker, VA3MW (and Claude).
 
 ## For developers
 

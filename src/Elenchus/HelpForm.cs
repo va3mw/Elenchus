@@ -18,6 +18,7 @@ sealed class HelpForm : Form
         Check for update   Looks for a newer release and installs it if you agree.
         Fix firewall       Adds the Windows Firewall rule needed for meter data.
         Help               This window (or press F1).
+        About              Version and author.
 
         BUTTONS
         Connect            Connects to, or disconnects from, the radio.
