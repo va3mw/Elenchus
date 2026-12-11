@@ -1,70 +1,138 @@
+using System.Diagnostics;
+
 namespace Elenchus.App;
 
-/// A plain, scrollable guide that can stay open beside the main window.
+/// A formatted, scrollable guide that can stay open beside the main window.
 sealed class HelpForm : Form
 {
-    static readonly string Guide = $"""
-        ELENCHUS {AppInfo.Version}
-
-        A read-only diagnostic monitor for FlexRadio SmartSDR radios. It never keys the
-        transmitter or changes a radio setting.
-
-        GETTING STARTED
-        Type the radio's IP address and press Enter, or press Find radios and pick one.
-        Leave Elenchus running next to SmartSDR while you operate.
-
-        TOP BAR
-        Open log folder    Shows the saved log files.
-        Check for update   Looks for a newer release and installs it if you agree.
-        Fix firewall       Adds the Windows Firewall rule needed for meter data.
-        Help               This window (or press F1).
-        About              Version and author.
-
-        BUTTONS
-        Connect            Connects to, or disconnects from, the radio.
-        Find radios        Searches your network for radios.
-        Mark               Marks this moment in the log. Press it when something looks wrong.
-        Graphs             Power, fan speed and temperature over time. Shading = transmitting.
-        Key meters only    Hides the less useful meters.
-        Auto-scroll events Untick to hold your place while reading.
-
-        THE EVENT LIST
-        Every entry is numbered. Each transmission shows its source and antenna, then a
-        summary with peak power, SWR, temperatures, fan speed, PA volts and tuner status.
-        Hover over a long entry to read all of it.
-
-        NOTES
-        Type in the Note box and press Enter. To attach a note to an entry ("I pressed TUNE
-        here"), click the entry first. The note is listed under it.
-
-        COPYING
-        Select entries (Shift or Ctrl click), then press Ctrl+C or right-click.
-
-        NO METER DATA (readings show n/a)
-        Press Fix firewall, approve the Windows prompt, then disconnect and connect again.
-        Your network must be set to Private in Windows.
-
-        SHARING LOGS
-        Logs can contain your IP addresses, radio serial number, callsign and location.
-        Check them before posting them publicly.
-
-        MORE
-        {Updater.ProjectPage}
-        """.ReplaceLineEndings();
+    readonly RichTextBox _page = new()
+    {
+        Dock = DockStyle.Fill, ReadOnly = true, BorderStyle = BorderStyle.None,
+        BackColor = Color.White, ScrollBars = RichTextBoxScrollBars.Vertical, DetectUrls = true
+    };
+    readonly Font _title = new("Segoe UI", 20, FontStyle.Bold);
+    readonly Font _heading = new("Segoe UI Semibold", 12.5f, FontStyle.Bold);
+    readonly Font _body = new("Segoe UI", 10);
+    readonly Font _bold = new("Segoe UI", 10, FontStyle.Bold);
+    readonly Font _small = new("Segoe UI", 5);
 
     public HelpForm()
     {
         Text = "Elenchus help";
-        ClientSize = new Size(700, 620);
-        MinimumSize = new Size(420, 300);
+        ClientSize = new Size(720, 700);
+        MinimumSize = new Size(460, 360);
         StartPosition = FormStartPosition.CenterScreen;
+        BackColor = Color.White;
+        Padding = new Padding(24, 16, 8, 8);
+        Controls.Add(_page);
 
-        var text = new TextBox
+        // Only the project page is ever opened.
+        _page.LinkClicked += (_, e) =>
         {
-            Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Dock = DockStyle.Fill,
-            BackColor = Color.White, Font = new Font("Consolas", 9.5f), Text = Guide
+            if (e.LinkText == Updater.ProjectPage)
+                Process.Start(new ProcessStartInfo(Updater.ProjectPage) { UseShellExecute = true });
         };
-        Controls.Add(text);
-        Shown += (_, _) => text.Select(0, 0);
+        Load += (_, _) => Write();   // formatting is applied once the text box exists
+        Shown += (_, _) => { _page.Select(0, 0); _page.ScrollToCaret(); };
+    }
+
+    void Write()
+    {
+        Line("Elenchus", _title, Palette.Navy);
+        Line($"FlexRadio diagnostics, version {AppInfo.Version}", _body, Palette.Grey);
+
+        Heading("Who is Elenchus?");
+        Paragraph("Not a who, but a what. Elenchus (in Greek, elenkhos) means testing or cross-examination. " +
+              "It is the name for the way Socrates questions people in Plato's dialogues: he keeps asking, " +
+              "compares the answers, and goes on until the weak point shows.");
+        Paragraph("This program does the same with your radio. It watches everything the radio reports and " +
+              "keeps the evidence, so that when something goes wrong you can see what led up to it. " +
+              "It only listens: it never keys the transmitter or changes a radio setting.");
+
+        Heading("Getting started");
+        Paragraph("Type the radio's IP address and press Enter, or press Find radios and pick one from the " +
+              "list. Then leave Elenchus running next to SmartSDR while you operate.");
+
+        Heading("Top bar");
+        Item("Open log folder", "Shows the saved log files.");
+        Item("Check for update", "Looks for a newer release and installs it if you agree.");
+        Item("Fix firewall", "Adds the Windows Firewall rule needed for meter data.");
+        Item("Help (F1)", "This window.");
+        Item("About", "Version and author.");
+
+        Heading("Main window");
+        Item("Connect", "Connects to, or disconnects from, the radio.");
+        Item("Find radios", "Searches your network for radios.");
+        Item("Mark", "Marks this moment in the log. Press it when something looks wrong.");
+        Item("Graphs", "Power, fan speed and temperatures over time. Shading means transmitting.");
+        Item("Key meters only", "Hides the less useful meters.");
+        Item("Auto-scroll events", "Untick to hold your place while reading.");
+
+        Heading("The event list");
+        Paragraph("Every entry is numbered. Each transmission shows its source and antenna, then a summary " +
+              "with peak power, SWR, temperatures, fan speed, PA volts and tuner status. Hover over a " +
+              "long entry to read all of it.");
+
+        Heading("Notes and copying");
+        Item("Add a note", "Type in the Note box and press Enter.");
+        Item("Attach it", "Click an entry first (\"I pressed TUNE here\"). The note is listed under it.");
+        Item("Copy", "Select entries with Shift or Ctrl click, then press Ctrl+C or right-click.");
+
+        Heading("No meter data? (readings show n/a)");
+        Paragraph("Press Fix firewall, approve the Windows prompt, then disconnect and connect again. " +
+              "Your network must be set to Private in Windows.");
+
+        Heading("Before you share logs");
+        Paragraph("Logs can contain your IP addresses, radio serial number, callsign and location. " +
+              "Check them before posting them publicly.");
+
+        Heading("More");
+        Paragraph(Updater.ProjectPage);
+    }
+
+    int Pixels(int at96Dpi) => at96Dpi * DeviceDpi / 96;
+
+    void Add(string text, Font font, Color colour)
+    {
+        _page.SelectionStart = _page.TextLength;
+        _page.SelectionFont = font;
+        _page.SelectionColor = colour;
+        _page.AppendText(text);
+    }
+
+    void Margins(int indent, int hanging, params int[] tabs)
+    {
+        _page.SelectionStart = _page.TextLength;
+        _page.SelectionIndent = Pixels(indent);
+        _page.SelectionHangingIndent = Pixels(hanging);
+        _page.SelectionRightIndent = Pixels(16);
+        _page.SelectionTabs = tabs.Select(Pixels).ToArray();
+    }
+
+    void Line(string text, Font font, Color colour)
+    {
+        Margins(0, 0);
+        Add(text + "\n", font, colour);
+    }
+
+    void Heading(string text)
+    {
+        Line("", _body, Color.Black);
+        Line(text, _heading, Palette.Blue);
+        Line("", _small, Color.Black);
+    }
+
+    void Paragraph(string text)
+    {
+        Line(text, _body, Color.Black);
+        Line("", _small, Color.Black);
+    }
+
+    /// A name in bold with its explanation in a column beside it.
+    void Item(string name, string explanation)
+    {
+        Margins(8, 150, 158);
+        Add(name + "\t", _bold, Palette.Navy);
+        Add(explanation + "\n", _body, Color.Black);
     }
 }
