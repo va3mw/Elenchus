@@ -58,7 +58,7 @@ sealed class HelpForm : Form
         Item("Check for update", "Looks for a newer release and installs it if you agree.");
         Item("Fix firewall", "Adds the Windows Firewall rule needed for meter data.");
         Item("Report new codes", "Sends codes Elenchus does not know to the author, as a GitHub issue.");
-        Item("Help", "A menu: this guide (F1), temperature units, log cleanup, install, remove and About.");
+        Item("Help", "A menu: this guide (F1), temperature units, alarm limits, log cleanup, install, remove and About.");
 
         Heading("Installing it");
         Paragraph("Help, then Install on this computer, copies Elenchus to your Windows account and adds a " +
@@ -80,8 +80,9 @@ sealed class HelpForm : Form
 
         Heading("Power alarms");
         Paragraph("Elenchus learns what is normal from the first three transmit cycles with the same settings, " +
-              "then raises a red alarm, and marks the graph, if two cycles in a row show forward power down 15% " +
-              "or reflected power up 30% (compared with forward).");
+              "then raises a red alarm, and marks the graph, if two cycles in a row show forward power down, " +
+              "or reflected power up (compared with forward), by your limit. Both start at 15%. Change them " +
+              "with Help, then Power alarm limits.");
         Paragraph("Changing power, antenna, mode, frequency or the tuner starts afresh, as does changing the " +
               "transmit audio level. Forward power is only judged on steady signals (CW, digital modes, FM and " +
               "TUNE), because voice power follows your voice.");

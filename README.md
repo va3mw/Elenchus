@@ -55,6 +55,7 @@ the connection. It never keys the transmitter or changes a setting.
 | Top bar | Report new codes | Shows unknown codes and your own additions, to send as a GitHub issue |
 | Help menu | User guide (or F1) | Opens a short guide |
 | Help menu | Temperature units | Celsius or Fahrenheit on screen and in new transmit summaries |
+| Help menu | Power alarm limits | Sets the percentages for the power alarms |
 | Help menu | Clean up logs | Zips or deletes old session logs, after asking |
 | Help menu | Install on this computer | Installs for your account, with shortcuts, after asking |
 | Help menu | Remove from this computer | Uninstalls it, after asking |
@@ -115,13 +116,15 @@ around it and marks the power graph:
 | Alarm | Default | Judged in |
 | --- | --- | --- |
 | Forward power down | 15% | CW, digital modes, FM and TUNE |
-| Reflected power up, as a share of forward | 30% | all modes |
+| Reflected power up, as a share of forward | 15% | all modes |
+
+Set your own percentages with **Help**, then **Power alarm limits**. Smaller is more
+sensitive, and 0 turns an alarm off. A new limit applies from the next transmit cycle.
 
 It starts a new baseline, without alarming, when you change power (RF or tune), the power
 limit, antenna, mode, frequency (10 kHz steps), the tuner state, or the transmit audio level.
 Baselines last while the connection does. A fault already present in the first three cycles
-looks normal, so the SWR alarm still applies. Change the percentages with `powerDropPercent`
-and `reflectedRisePercent` in `dictionary.user.json`; 0 turns an alarm off.
+looks normal, so the SWR alarm still applies.
 
 ## Firewall rule
 

@@ -17,7 +17,7 @@ public class PowerWatch
     const int BaselineCycles = 3, BadCycles = 2;   // consecutive bad cycles needed to alarm
     const int MinimumSamples = 16;                 // about a second; short CW keying adds up
     const double MinimumWatts = 2;
-    const double MinimumShareRise = 0.003;         // ignore tiny changes on a very good match
+    const double MinimumShareRise = 0.001;         // ignore tiny changes on a very good match
     const double DriveChange = 0.4, DriveFloor = -40;   // dB, dBFS
 
     /// Forward in watts, Share is reflected divided by forward, Drive is the audio level.
@@ -31,12 +31,9 @@ public class PowerWatch
         public bool LowAlarmed, ReflectedAlarmed;
     }
 
-    readonly double _dropPercent, _risePercent;
     readonly Dictionary<TxSettings, Baseline> _baselines = new();
     readonly List<(double Forward, double Reflected, double? Drive)> _samples = new();
     TxSettings? _settings;
-
-    public PowerWatch(double dropPercent, double risePercent) { _dropPercent = dropPercent; _risePercent = risePercent; }
 
     public void Sample(TxSettings settings, double forwardWatts, double reflectedWatts, double? drive)
     {
@@ -89,17 +86,18 @@ public class PowerWatch
         var normal = b.Normal;
         string? low = null, reflected = null;
 
+        int dropLimit = AlarmLimits.PowerDropPercent, riseLimit = AlarmLimits.ReflectedRisePercent;
         double drop = 100 * (1 - cycle.Forward / normal.Forward);
-        if (settings.SteadyPower && _dropPercent > 0)
+        if (settings.SteadyPower && dropLimit > 0)
         {
-            if (Check(drop >= _dropPercent, drop < _dropPercent / 2, ref b.LowCount, ref b.LowAlarmed))
+            if (Check(drop >= dropLimit, drop < dropLimit / 2.0, ref b.LowCount, ref b.LowAlarmed))
                 low = string.Create(CultureInfo.InvariantCulture,
                     $"Forward power down {drop:0}%: {cycle.Forward:0.0} W, was {normal.Forward:0.0} W with the same settings");
         }
 
         double rise = normal.Share > 0 ? 100 * (cycle.Share / normal.Share - 1) : 0;
-        bool high = rise >= _risePercent && cycle.Share - normal.Share >= MinimumShareRise;
-        if (_risePercent > 0 && Check(high, rise < _risePercent / 2, ref b.ReflectedCount, ref b.ReflectedAlarmed))
+        bool high = rise >= riseLimit && cycle.Share - normal.Share >= MinimumShareRise;
+        if (riseLimit > 0 && Check(high, rise < riseLimit / 2.0, ref b.ReflectedCount, ref b.ReflectedAlarmed))
             reflected = string.Create(CultureInfo.InvariantCulture,
                 $"Reflected power up {rise:0}%: {100 * cycle.Share:0.0}% of forward (SWR {Swr(cycle.Share):0.00}), was {100 * normal.Share:0.0}% (SWR {Swr(normal.Share):0.00})");
 

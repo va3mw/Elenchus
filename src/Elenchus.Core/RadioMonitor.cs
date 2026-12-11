@@ -26,7 +26,7 @@ public class RadioMonitor
     readonly Dictionary<string, Dictionary<string, string>> _slices = new();
     string _txAntenna = "";
     readonly Dictionary<string, string> _transmit = new();
-    readonly PowerWatch _watch;
+    readonly PowerWatch _watch = new();
     string _txUsedAntenna = "", _alarmSinceTick = "";
     bool _onAir;
     string _txSource = "";
@@ -40,7 +40,6 @@ public class RadioMonitor
         _known = known;
         _rec = rec;
         _findings = findings ?? new Findings();
-        _watch = new PowerWatch(known.PowerDropPercent, known.ReflectedRisePercent);
     }
 
     public void Line(string line)

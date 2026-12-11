@@ -1,7 +1,5 @@
 {
   "swrAlarm": 2.5,
-  "powerDropPercent": 15,
-  "reflectedRisePercent": 30,
   "messages": {
     "0x10000001": "Client connected",
     "0x31000002": "No transmitter",
