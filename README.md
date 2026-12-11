@@ -1,61 +1,91 @@
 # Elenchus
 
-A read-only diagnostic logger for FlexRadio SmartSDR radios. Elenchus is the Socratic
-method of cross-examination: question the radio until the fault shows itself.
+**A read-only diagnostic monitor for FlexRadio SmartSDR radios, for Windows.**
 
-**Status: 0.3, early testing.** Not an official FlexRadio product.
+Elenchus is the Socratic method of cross-examination: keep questioning until the fault shows
+itself. Leave it running next to SmartSDR and it records what the radio reported before,
+during and after a problem.
 
-## Run
+> This is an early, independent amateur radio project. It is not an official FlexRadio
+> product and is not supported by FlexRadio. So far it has been tried on an AU-520.
 
-Double-click `Elenchus.exe`. Type the radio's IP address (your last one is filled in) and
-press Enter, or pick a radio from the list. **Find radios** listens for broadcasts and also tries port
-4992 across your PC's subnet and your last radio's subnet (private addresses only). To search
-another subnet, type it as `192.168.1.x` first. **Mark** flags a moment you care about.
-Type in the box under the events and press Enter to add your own note to the log.
-Every entry is numbered. Select one or more first to attach the note to them.
-Select rows (Shift or Ctrl click) and press Ctrl+C, or right-click, to copy them.
-Events run oldest to newest; untick **Auto-scroll events** to hold your place while reading.
-If Windows Firewall asks, allow it on private networks, or no meter data will arrive.
+## What it does
 
-Elenchus sends only identification, subscription and ping commands. It never keys the radio.
+- **Live readings:** TX state, SWR, forward power, PA and FPGA temperature, supply voltages
+  and fan RPM, plus a meter list with minimum and maximum values
+- **Fault log:** radio messages, interlock faults, high SWR and PA status changes, each numbered
+- **Catches the unknown:** codes and interlock reasons it has never seen are flagged and kept
+- **Flight recorder:** saves the data from 30 seconds before to 30 seconds after an event
+- **Your notes:** add comments, and attach them to entries ("I pressed TUNE here")
+- **Easy sharing:** copy entries to the clipboard, or send the log files
 
-## What you get (in `Documents\Elenchus\logs\<date-time>\`)
+## It does not touch your radio's settings
 
-| File | Contents |
-|---|---|
-| `events.log` | Faults, warnings, markers and never-seen-before codes |
-| `capture-NNN.log` | API lines and every meter sample, 30 s before and after an event |
-| `traffic.log` | Every API line sent and received |
-| `meters.csv` | Per-second last, min and max for each meter, with TX state |
-| `meter-definitions.csv` | What the radio says each meter is |
+Elenchus only identifies itself, subscribes to status and meters, and pings to keep an eye on
+the connection. It never keys the transmitter or changes a setting.
 
-Logs can contain your IP address, serial number, callsign and location.
-Review them before posting publicly.
+## Getting it
+
+There is no packaged release yet. Either:
+
+- **Download a build:** open the [Actions](../../actions) tab, pick the latest successful run
+  and download `Elenchus-win-x64`. You need to be signed in to GitHub.
+- **Build it yourself:** install the .NET 10 SDK, then run `.\build.ps1` in PowerShell. The
+  program is written to the `publish` folder.
+
+It runs on 64-bit Windows, and the built program does not need .NET installed. It is not code
+signed, so Windows SmartScreen may warn you the first time.
+
+## Using it
+
+1. Start `Elenchus.exe`.
+2. Type your radio's IP address and press Enter, or pick a radio from the list.
+   Your last address is remembered.
+3. If Windows Firewall asks, allow it on private networks, or meter data may not arrive.
+4. Operate as usual. Press **Mark** when something looks wrong.
+
+**Find radios** listens for the radio's broadcast and also tries TCP port 4992 across your
+PC's subnet and your last radio's subnet (private addresses only). To search another subnet,
+type it as `192.168.1.x` and press **Find radios**.
+
+**Notes:** type in the box under the event list and press Enter. Select one or more entries
+first to attach the note to them.
+
+**Copying:** select entries (Shift or Ctrl click), then press Ctrl+C or right-click.
+Untick **Auto-scroll events** to hold your place while reading.
+
+## Log files
+
+Each connection gets its own folder under `Documents\Elenchus\logs`:
+
+- `events.log`: numbered faults, warnings, markers and notes
+- `capture-NNN.log`: API lines and meter samples around an event
+- `traffic.log`: every API line sent and received
+- `meters.csv`: last, minimum and maximum per meter, each second
+- `meter-definitions.csv`: what the radio says each meter is
+
+> **Before you post a log publicly,** check it. Logs can contain your IP addresses, radio
+> serial number, callsign and location.
 
 ## Teaching it new codes
 
-Edit `dictionary.json` next to the program: add message codes, interlock states and
-reasons, or change `swrAlarm`. Send additions back as pull requests.
+`dictionary.json`, next to the program, holds the known message codes, interlock states and
+reasons, and the SWR alarm level (`swrAlarm`, default 2.5). Edit it to suit your station.
+If you identify a new code, please open an issue or a pull request.
 
-## Known unknowns
+## Known limits
 
-* What the individual `PASTAT` bits mean.
-* Which meters each radio model reports.
-* SmartLink is not supported. Use LAN or VPN.
+- The meaning of the individual PA fault status (`PASTAT`) bits is not known yet.
+- Normal ranges for voltage, temperature and fan speed are not judged.
+- Meters differ between radio models, and some tiles may show `n/a`.
+- SmartLink is not supported. Use your LAN or a VPN.
 
-## Related
+## For developers
 
-Flex Fault Analyzer analyses 4992 traffic and writes PDF reports. Elenchus adds live
-meters (UDP) and captures around each event.
+- `src/Elenchus.Core`: protocol, meters, event detection and logging
+- `src/Elenchus`: the Windows Forms screen
+- `tools`: a simulated radio (`fake_radio.py`) and a headless test program (`Harness`)
 
-## Build
-
-Needs the .NET 10 SDK. Run `build.ps1`, or:
-
-    dotnet publish src/Elenchus -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o publish
-
-## Credits
-
-Protocol details follow FlexLib 4.3.15, the FlexRadio
+Protocol details follow FlexLib, the FlexRadio
 [smartsdr-api-docs wiki](https://github.com/flexradio/smartsdr-api-docs/wiki) and
-[kc2g-flex-tools/flexclient](https://github.com/kc2g-flex-tools/flexclient) (MIT).
+[kc2g-flex-tools/flexclient](https://github.com/kc2g-flex-tools/flexclient).
