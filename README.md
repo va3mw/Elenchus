@@ -24,7 +24,7 @@ during and after a problem.
 - **Tuner status:** ATU state is logged at connect and on every change
 - **Fault log:** radio messages, interlock faults, high SWR and PA status changes, each numbered
 - **Transmit health:** every transmission is logged with its antenna, source, duration, peak power,
-  maximum SWR, temperatures and fan speed, and minimum PA volts
+  maximum SWR, temperatures and fan speed, and minimum PA volts (not shown on Aurora, where it is not a valid reading)
 - **Catches the unknown:** codes and interlock reasons it has never seen are flagged and kept
 - **Flight recorder:** saves the data from 30 seconds before to 30 seconds after an event
 - **Your notes:** add comments, and attach them to entries ("I pressed TUNE here")

@@ -151,7 +151,8 @@ sealed class PowerTestForm : Form
             _frequency, _test, _skip, _stop, _write]);
 
         var gauges = new Panel { Dock = DockStyle.Bottom, Height = 108 };
-        gauges.Controls.AddRange([_volts, _swr, _reflected, _forward]);   // docked in reverse order
+        if (_maximum == 100) gauges.Controls.Add(_volts);   // Aurora has no valid PA voltage reading
+        gauges.Controls.AddRange([_swr, _reflected, _forward]);   // docked in reverse order
 
         _testing.Controls.Add(_bands);
         _testing.Controls.Add(_message);
@@ -330,7 +331,8 @@ sealed class PowerTestForm : Form
     string Describe(StepResult r)
     {
         if (r.Forward == null) return r.Outcome;
-        string text = string.Create(CultureInfo.InvariantCulture, $"{r.Forward:0} W, SWR {r.Swr:0.00}, {r.LowestVolts:0.00} V");
+        string text = string.Create(CultureInfo.InvariantCulture, $"{r.Forward:0} W, SWR {r.Swr:0.00}");
+        if (_maximum == 100) text += string.Create(CultureInfo.InvariantCulture, $", {r.LowestVolts:0.00} V");
         if (_maximum == 100 && r.LowestVolts < (double)_lowVolts.Value) text += " LOW";
         return r.Passed ? text : $"{r.Outcome}: {text}";
     }
@@ -341,7 +343,7 @@ sealed class PowerTestForm : Form
         _reflected.Set(s.Reflected, _maximum * 0.1, "0.00", Palette.Amber);
         _swr.Set(s.Swr, 3, "0.00", s.Swr >= PowerTest.SwrLimit ? Palette.Red : s.Swr >= 1.5 ? Palette.Amber : Palette.Green);
         bool low = _maximum == 100 && s.PaVolts < (double)_lowVolts.Value;
-        _volts.Set(s.PaVolts, 16, "0.00", low ? Palette.Red : Palette.Blue);
+        if (_maximum == 100) _volts.Set(s.PaVolts, 16, "0.00", low ? Palette.Red : Palette.Blue);
         if (_busy) Say($"TRANSMITTING on {band.Name}: {Math.Ceiling(secondsLeft):0} s left");
     }
 

@@ -224,14 +224,15 @@ public class RadioMonitor
         double seconds = (Environment.TickCount64 - _txStarted) / 1000.0;
         string head = string.Create(CultureInfo.InvariantCulture,
             $"Transmit ended{(_txSource == "" ? "" : ", source " + _txSource)}, {_txUsedFreq}, mode {_txUsedMode}, {seconds:0.0} s");
-        return head + ": " + string.Join(", ",
+        bool aurora = PowerTest.MaximumWatts(_info.GetValueOrDefault("chassis_serial", "")) == 500;
+        return head + ": " + string.Join(", ", new[] {
             Item("peak power", "FWDPWR", "0.0", " W", dbm => Math.Pow(10, (dbm - 30) / 10)),
             Item("max SWR", "SWR", "0.00"),
             Item("max PA temp", "PATEMP", "0.0", " " + Temperature.Letter, v => Temperature.Chosen(Celsius("PATEMP", v))),
             Item("max FPGA temp", "FPGATEMP", "0.0", " " + Temperature.Letter, v => Temperature.Chosen(Celsius("FPGATEMP", v))),
             Item("max fan", "MAINFAN", "0", " RPM"),
-            Item("min PA volts", "+13.8A", "0.00", " V"),
-            $"ATU {_atu.GetValueOrDefault("status", "n/a")}");
+            aurora ? "" : Item("min PA volts", "+13.8A", "0.00", " V"),
+            $"ATU {_atu.GetValueOrDefault("status", "n/a")}" }.Where(item => item != ""));
     }
 
     double Celsius(string name, double value) =>
@@ -266,6 +267,9 @@ public class RadioMonitor
     }
 
     public List<GuiClient> GuiClients() { lock (_gate) return _clients.Values.ToList(); }
+
+    /// Aurora radios have no valid PA voltage reading, so it is left out everywhere.
+    public bool IsAurora { get { lock (_gate) return PowerTest.MaximumWatts(_info.GetValueOrDefault("chassis_serial", "")) == 500; } }
 
     /// A snapshot for the power test. The transmit slice is the given client's.
     public RadioState State(string clientHandle)

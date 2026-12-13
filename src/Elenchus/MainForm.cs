@@ -199,7 +199,8 @@ sealed partial class MainForm : Form
         _fpgaTile.Set(Show(fpga, "0", " \u00B0" + Temperature.Letter), Live(fpga, Palette.Teal));
 
         double? voltsA = Read("+13.8A"), voltsB = Read("+13.8B"), fan = Read("MAINFAN");
-        _voltATile.Set(Show(voltsA, "0.00", " V"), Live(voltsA, Palette.Blue));
+        if (_session?.Monitor.IsAurora == true) _voltATile.Set("n/a", Palette.Grey);   // not a valid reading on Aurora
+        else _voltATile.Set(Show(voltsA, "0.00", " V"), Live(voltsA, Palette.Blue));
         _voltBTile.Set(Show(voltsB, "0.00", " V"), Live(voltsB, Palette.Blue));
         _fanTile.Set(Show(fan, "0", " RPM"), Live(fan, Palette.Teal));
     }

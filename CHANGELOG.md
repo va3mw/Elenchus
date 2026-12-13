@@ -3,6 +3,11 @@
 Version numbers are MAJOR.MINOR.PATCH. While MAJOR is 0 the program is still changing:
 MINOR goes up for new features and PATCH for fixes only.
 
+## 0.18.3 (2026-12-13)
+
+- Aurora radios no longer show PA volts, which is not a valid reading there: the main tile,
+  transmit log entries, power test gauge and power test report leave it out
+
 ## 0.18.2 (2026-12-13)
 
 - Transmit log entries show the transmit frequency

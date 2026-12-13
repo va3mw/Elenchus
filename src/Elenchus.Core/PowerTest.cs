@@ -324,12 +324,20 @@ public static class TestReport
         text.AppendLine($"Elenchus {version}");
         if (!small) text.AppendLine("NOTE: Aurora radio. TUNE setting 100 is 500 W, and setting 10 is about 50 W.");
         text.AppendLine();
-        text.AppendLine("Band   MHz     Set  Fwd W  Ref W  SWR   V idle V load V min  Amps  PA C  Result");
+        // Aurora has no valid PA voltage reading, so the voltage columns are left out for it.
+        text.AppendLine(small
+            ? "Band   MHz     Set  Fwd W  Ref W  SWR   V idle V load V min  Amps  PA C  Result"
+            : "Band   MHz     Set  Fwd W  Ref W  SWR   Amps  PA C  Result");
         foreach (var r in results)
-            text.AppendLine(string.Format(CultureInfo.InvariantCulture,
-                "{0,-6} {1,-7:0.000} {2,3}  {3,5}  {4,5}  {5,-5} {6,-6} {7,-6} {8,-6} {9,-5} {10,-5} {11}",
-                r.Band, r.Mhz, r.Setting, N(r.Forward, "0.0"), N(r.Reflected, "0.00"), N(r.Swr, "0.00"),
-                N(r.IdleVolts, "0.00"), N(r.PaVolts, "0.00"), N(r.LowestVolts, "0.00"), N(r.PaAmps, "0.0"), N(r.PaTemp, "0"), r.Outcome));
+            text.AppendLine(small
+                ? string.Format(CultureInfo.InvariantCulture,
+                    "{0,-6} {1,-7:0.000} {2,3}  {3,5}  {4,5}  {5,-5} {6,-6} {7,-6} {8,-6} {9,-5} {10,-5} {11}",
+                    r.Band, r.Mhz, r.Setting, N(r.Forward, "0.0"), N(r.Reflected, "0.00"), N(r.Swr, "0.00"),
+                    N(r.IdleVolts, "0.00"), N(r.PaVolts, "0.00"), N(r.LowestVolts, "0.00"), N(r.PaAmps, "0.0"), N(r.PaTemp, "0"), r.Outcome)
+                : string.Format(CultureInfo.InvariantCulture,
+                    "{0,-6} {1,-7:0.000} {2,3}  {3,5}  {4,5}  {5,-5} {6,-5} {7,-5} {8}",
+                    r.Band, r.Mhz, r.Setting, N(r.Forward, "0.0"), N(r.Reflected, "0.00"), N(r.Swr, "0.00"),
+                    N(r.PaAmps, "0.0"), N(r.PaTemp, "0"), r.Outcome));
 
         var notes = results.Where(r => !r.Passed && r.Detail != "").Select(r => $"{r.Band} at {r.Setting}: {r.Detail}").ToList();
         if (small)
