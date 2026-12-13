@@ -4,7 +4,7 @@
 
 [![Downloads](https://img.shields.io/github/downloads/va3mw/Elenchus/total?label=downloads)](../../releases)
 
-Elenchus is the Socratic method of cross-examination: keep questioning until the fault shows
+Elenchus (say it **eh-LENG-kus**) is the Socratic method of cross-examination: keep questioning until the fault shows
 itself. Leave it running next to SmartSDR and it records what the radio reported before,
 during and after a problem.
 
