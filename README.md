@@ -19,7 +19,7 @@ during and after a problem.
 
 - **Live readings:** TX state, SWR, forward power, PA and FPGA temperature, supply voltages
   and fan RPM, plus a meter list with minimum and maximum values
-- **Graphs:** a pop-out window plots forward and reflected power, fan speed, FPGA and PA
+- **Graphs:** a pop-out window, with a red line at each fault labelled with its log number, plots forward and reflected power, fan speed, FPGA and PA
   temperature over the last 5, 15 or 60 minutes, with transmit periods shaded
 - **Tuner status:** ATU state is logged at connect and on every change
 - **Fault log:** radio messages, interlock faults, high SWR and PA status changes, each numbered

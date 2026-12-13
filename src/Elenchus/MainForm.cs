@@ -336,7 +336,7 @@ sealed partial class MainForm : Form
 
         ShowEvents(session.Monitor);
         CountFindings();
-        if (_graphForm is { IsDisposed: false, Visible: true }) _graphForm.ShowHistory(session.Monitor.History());
+        if (_graphForm is { IsDisposed: false, Visible: true }) _graphForm.ShowHistory(session.Monitor.History(), session.Monitor.Faults());
 
         string tx = session.Monitor.TxState;
         long packets = session.Monitor.MeterPackets;

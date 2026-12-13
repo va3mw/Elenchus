@@ -28,6 +28,7 @@ sealed class GraphForm : Form
     readonly Plot _plot = new();
     readonly ComboBox _span = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 120 };
     List<HistoryPoint> _points = [];
+    List<FaultMark> _faults = [];
 
     public GraphForm()
     {
@@ -43,16 +44,17 @@ sealed class GraphForm : Form
         var bar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(4) };
         bar.Controls.Add(new Label { Text = "Show last:", AutoSize = true, Margin = new Padding(3, 8, 3, 0) });
         bar.Controls.Add(_span);
-        bar.Controls.Add(new Label { Text = "Shaded = transmitting     Red line = power alarm", AutoSize = true, Margin = new Padding(16, 8, 3, 0) });
+        bar.Controls.Add(new Label { Text = "Shaded = transmitting     Red line with a # number = fault (log entry)     Red flag = power alarm", AutoSize = true, Margin = new Padding(16, 8, 3, 0) });
 
         _plot.Paint += Draw;
         Controls.Add(_plot);
         Controls.Add(bar);
     }
 
-    public void ShowHistory(List<HistoryPoint> points)
+    public void ShowHistory(List<HistoryPoint> points, List<FaultMark> faults)
     {
         _points = points;
+        _faults = faults;
         _plot.Invalidate();
     }
 
@@ -75,6 +77,36 @@ sealed class GraphForm : Form
         float height = _plot.ClientSize.Height / (float)Traces.Length;
         for (int i = 0; i < Traces.Length; i++)
             DrawTrace(g, Traces[i], shown, start, span, i * height, height);
+        DrawFaults(g, start, span);
+    }
+
+    /// A red line down all the graphs at each fault, labelled with its log entry number.
+    /// Faults that land close together share one line and one label.
+    void DrawFaults(Graphics g, DateTime start, TimeSpan span)
+    {
+        float left = 62, width = Math.Max(10, _plot.ClientSize.Width - 76);
+        float X(DateTime t) => left + (float)((t - start).TotalSeconds / span.TotalSeconds) * width;
+
+        var groups = new List<(float X, List<long> Numbers)>();
+        foreach (var fault in _faults.Where(f => f.Time >= start && f.Time <= start + span))
+        {
+            float x = X(fault.Time);
+            if (groups.Count > 0 && x - groups[^1].X < 8) groups[^1].Numbers.Add(fault.Number);
+            else groups.Add((x, [fault.Number]));
+        }
+
+        using var line = new Pen(Palette.Red, 2);
+        using var fill = new SolidBrush(Palette.Red);
+        using var bold = new Font(Font, FontStyle.Bold);
+        foreach (var (x, numbers) in groups)
+        {
+            g.DrawLine(line, x, 0, x, _plot.ClientSize.Height);
+            string label = numbers.Count <= 3 ? string.Join(" ", numbers.Select(n => "#" + n)) : $"#{numbers[0]} +{numbers.Count - 1}";
+            var size = g.MeasureString(label, bold);
+            float boxLeft = Math.Min(x + 3, _plot.ClientSize.Width - size.Width - 2);
+            g.FillRectangle(fill, boxLeft, 1, size.Width, size.Height);
+            g.DrawString(label, bold, Brushes.White, boxLeft, 1);
+        }
     }
 
     void DrawTrace(Graphics g, Trace trace, List<HistoryPoint> points, DateTime start, TimeSpan span, float top, float height)
