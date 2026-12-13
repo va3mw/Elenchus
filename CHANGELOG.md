@@ -3,6 +3,11 @@
 Version numbers are MAJOR.MINOR.PATCH. While MAJOR is 0 the program is still changing:
 MINOR goes up for new features and PATCH for fixes only.
 
+## 0.18.2 (2026-12-13)
+
+- Transmit log entries show the transmit frequency
+- Copying log entries says how many were copied
+
 ## 0.18.1 (2026-12-11)
 
 - Help and README explain why power can differ from band to band

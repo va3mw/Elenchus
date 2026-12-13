@@ -139,6 +139,7 @@ sealed partial class MainForm : Form
         _find.Click += async (_, _) => await FindAsync();
         _mark.Click += (_, _) => _session?.Monitor.Mark();
         _addNote.Click += (_, _) => AddNote();
+        _events.Copied += (copied, total) => _status.Text = $"Copied {copied} of {total} log entries.";
         _events.SelectedIndexChanged += (_, _) =>
         {
             var numbers = SelectedNumbers();
