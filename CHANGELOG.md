@@ -3,6 +3,10 @@
 Version numbers are MAJOR.MINOR.PATCH. While MAJOR is 0 the program is still changing:
 MINOR goes up for new features and PATCH for fixes only.
 
+## 0.18.4 (2026-12-13)
+
+- The graphs show a red line at each fault, labelled with its log entry number
+
 ## 0.18.3 (2026-12-13)
 
 - Aurora radios no longer show PA volts, which is not a valid reading there: the main tile,

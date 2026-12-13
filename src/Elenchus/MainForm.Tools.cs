@@ -120,7 +120,7 @@ sealed partial class MainForm
             ShowMeters(readings);
             if (_session != null) ShowTiles(readings, _session.Monitor.TxState);
         }
-        if (_graphForm is { IsDisposed: false }) _graphForm.ShowHistory(_graphSource?.History() ?? []);
+        if (_graphForm is { IsDisposed: false }) _graphForm.ShowHistory(_graphSource?.History() ?? [], _graphSource?.Faults() ?? []);
     }
 
     /// Shows on the button how many codes are waiting to be reported.
@@ -262,6 +262,6 @@ sealed partial class MainForm
         _graphForm.Show();
         if (_graphForm.WindowState == FormWindowState.Minimized) _graphForm.WindowState = FormWindowState.Normal;
         _graphForm.Activate();
-        _graphForm.ShowHistory(_graphSource?.History() ?? []);
+        _graphForm.ShowHistory(_graphSource?.History() ?? [], _graphSource?.Faults() ?? []);
     }
 }

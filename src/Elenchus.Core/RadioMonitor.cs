@@ -463,6 +463,9 @@ public class RadioMonitor
             }).ToList();
     }
 
+    /// Faults for the graphs, oldest first.
+    public List<FaultMark> Faults() { lock (_gate) return _rec.Faults.ToList(); }
+
     public List<EventEntry> EventsAfter(long sequence)
     {
         lock (_gate) return _rec.Events.Where(e => e.Sequence > sequence).ToList();

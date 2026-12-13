@@ -5,6 +5,9 @@ using System.Text.Json.Serialization;
 namespace Elenchus;
 
 /// Sequence is the entry number shown to the user. About lists the entries a note refers to.
+/// A fault, for the graphs: when it happened and its log entry number.
+public record FaultMark(DateTime Time, long Number);
+
 public record EventEntry(long Sequence, DateTime Time, string Severity, string Text, IReadOnlyList<long>? About = null);
 
 /// Writes the session files and holds the rolling pre-event buffer.
@@ -20,6 +23,9 @@ public sealed class Recorder : IDisposable
     int _captures;
 
     public List<EventEntry> Events { get; } = new();
+    /// Faults are errors, and warnings that say "fault". Kept apart from Events, which is capped
+    /// at 500 entries, so a busy hour does not push them out of the graphs.
+    public List<FaultMark> Faults { get; } = new();
     long _sequence;
 
     public Recorder(string dir)
@@ -77,6 +83,11 @@ public sealed class Recorder : IDisposable
         _events.WriteLine(entry);
         Events.Add(new EventEntry(number, now.ToLocalTime(), severity, text, about));
         if (Events.Count > 500) Events.RemoveAt(0);
+        if (severity is "error" or "fatal" || (severity == "warning" && text.Contains("fault", StringComparison.OrdinalIgnoreCase)))
+        {
+            Faults.Add(new FaultMark(now.ToLocalTime(), number));
+            if (Faults.Count > 200) Faults.RemoveAt(0);
+        }
         if (capture)
         {
             if (_capture == null)
