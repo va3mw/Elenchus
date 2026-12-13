@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elenchus user guide</title>
+<meta name="description" content="Elenchus is a diagnostic monitor for FlexRadio SmartSDR radios, for Windows. User guide.">
+<style>
+body{margin:0;font:16px/1.6 "Segoe UI",system-ui,sans-serif;color:#1c2430;background:#f0f4fa}
+header{background:#12284c;color:#fff;padding:32px 20px}
+header div,main,footer{max-width:900px;margin:0 auto}
+header h1{margin:0 0 6px;font-size:2.2rem}
+header p{margin:0;color:#c9d6ea;font-size:1.1rem}
+nav{background:#1d5ea8;padding:10px 20px;position:sticky;top:0}
+nav div{max-width:900px;margin:0 auto;display:flex;flex-wrap:wrap;gap:6px 18px}
+nav a{color:#fff;text-decoration:none;font-size:.95rem}
+nav a:hover{text-decoration:underline}
+main{padding:10px 20px 40px}
+section{background:#fff;border-radius:8px;padding:6px 24px 18px;margin:20px 0;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+h2{color:#12284c;border-bottom:2px solid #1d5ea8;padding-bottom:6px}
+h3{color:#1d5ea8;margin-bottom:4px}
+a{color:#1d5ea8}
+code,pre{font-family:Consolas,monospace;background:#eef2f8;border-radius:4px}
+code{padding:1px 5px}
+pre{padding:12px;overflow-x:auto}
+table{border-collapse:collapse;width:100%;margin:10px 0}
+th,td{border:1px solid #d3dbe8;padding:6px 10px;text-align:left;vertical-align:top}
+th{background:#eef2f8}
+.note{border-left:4px solid #a05800;background:#fff7ea;padding:8px 14px;margin:14px 0}
+.warn{border-left:4px solid #b4231e;background:#fdeeee;padding:8px 14px;margin:14px 0}
+.button{display:inline-block;background:#1d5ea8;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;margin:6px 8px 6px 0}
+.button.second{background:#fff;color:#1d5ea8;border:1px solid #1d5ea8}
+img{max-width:100%;border-radius:6px;border:1px solid #d3dbe8}
+footer{padding:0 20px 40px;color:#59627a;font-size:.9rem}
+</style>
+</head>
+<body>
+<header><div>
+<h1>Elenchus</h1>
+<p>A diagnostic monitor for FlexRadio SmartSDR radios, for Windows.</p>
+</div></header>
+<nav><div>
+<a href="#start">Get started</a>
+<a href="#what">What it does</a>
+<a href="#using">Using it</a>
+<a href="#power-test">Power test</a>
+<a href="#alarms">Power alarms</a>
+<a href="#firewall">Firewall</a>
+<a href="#logs">Log files</a>
+<a href="#codes">New codes</a>
+<a href="#limits">Limits</a>
+</div></nav>
+<main>
+
+<section id="start">
+<h2>Get started</h2>
+<p>Elenchus is the Socratic method of cross-examination: keep questioning until the fault shows itself.
+Leave it running next to SmartSDR and it records what the radio reported before, during and after a problem.</p>
+<p>
+<a class="button" href="https://github.com/va3mw/Elenchus/releases/latest">Download the latest release</a>
+<a class="button second" href="https://github.com/va3mw/Elenchus">Source and issues on GitHub</a>
+</p>
+<div class="note">This is an early, independent amateur radio project. It is not an official FlexRadio product and is not supported by FlexRadio.</div>
+<img src="screenshot.png" alt="The Elenchus main window beside the power, fan and temperature graphs">
+<h3>Install</h3>
+<ol>
+<li>Download <code>Elenchus-&lt;version&gt;-win-x64.zip</code> from the latest release, unzip it and run <code>Elenchus.exe</code>. Keep <code>dictionary.json</code> in the same folder.</li>
+<li>Optional: open <strong>Help</strong>, then <strong>Install on this computer</strong>. It installs for your account with a desktop shortcut and a Start menu folder. No administrator rights are needed.</li>
+<li>It runs on 64-bit Windows and does not need .NET installed. It is not code signed, so Windows SmartScreen may warn you the first time.</li>
+<li>To update, press <strong>Check for update</strong>. It asks first, checks the download against GitHub's checksum, installs, and restarts. Your settings and logs stay.</li>
+</ol>
+</section>
+
+<section id="what">
+<h2>What it does</h2>
+<ul>
+<li><strong>Live readings:</strong> TX state, SWR, forward power, PA and FPGA temperature, supply voltages and fan RPM, plus a meter list with minimum and maximum values.</li>
+<li><strong>Graphs:</strong> forward and reflected power, fan speed, FPGA and PA temperature over 5, 15 or 60 minutes, with transmit periods shaded.</li>
+<li><strong>Tuner status:</strong> ATU state is logged at connect and on every change.</li>
+<li><strong>Fault log:</strong> radio messages, interlock faults, high SWR and PA status changes, each numbered.</li>
+<li><strong>Transmit health:</strong> every transmission is logged with antenna, frequency, mode, source, duration, peak power, maximum SWR, temperatures, fan speed and minimum PA volts.</li>
+<li><strong>Catches the unknown:</strong> codes and interlock reasons it has never seen are flagged and kept.</li>
+<li><strong>Flight recorder:</strong> saves the data from 30 seconds before to 30 seconds after an event.</li>
+<li><strong>Your notes:</strong> add comments and attach them to entries.</li>
+<li><strong>Easy sharing:</strong> copy entries to the clipboard, or send the log files.</li>
+</ul>
+<p>A transmission appears in the log like this (example values):</p>
+<pre>Transmit started, source TUNE, antenna ANT1, 14.100000 MHz, mode USB
+Transmit ended, source TUNE, 14.100000 MHz, mode USB, 4.2 s: peak power 25.1 W, max SWR 1.32, max PA temp 41.0 C, max FPGA temp 55.0 C, max fan 1450 RPM, min PA volts 13.42 V, ATU TUNE_SUCCESSFUL</pre>
+<h3>It leaves your radio alone, except for the Power test</h3>
+<p>Elenchus identifies itself, subscribes to status and meters, and pings to keep an eye on the connection. Apart from the Power test, it never keys the transmitter or changes a setting.</p>
+</section>
+
+<section id="using">
+<h2>Using it</h2>
+<ol>
+<li>Start <code>Elenchus.exe</code>.</li>
+<li>Type your radio's IP address and press Enter, or pick a radio from the list. Your last address is remembered.</li>
+<li>If Windows Firewall asks, allow it on private networks. If the readings show <code>n/a</code>, press <strong>Fix firewall</strong>.</li>
+<li>Operate as usual. Press <strong>Mark</strong> when something looks wrong.</li>
+</ol>
+<p><strong>Find radios</strong> listens for the radio's broadcast and also tries TCP port 4992 across your subnet. To search another subnet, type it as <code>192.168.1.x</code> and press <strong>Find radios</strong>.</p>
+<p><strong>Notes:</strong> type in the box under the event list and press Enter. Select entries first to attach the note to them.</p>
+<p><strong>Copying:</strong> select entries with Shift or Ctrl click, then press Ctrl+C or right-click and choose <strong>Copy selected</strong>. <strong>Copy all</strong> copies every entry. The status bar says how many were copied. Untick <strong>Auto-scroll events</strong> to hold your place while reading.</p>
+<h3>Buttons</h3>
+<table>
+<tr><th>Where</th><th>Button</th><th>What it does</th></tr>
+<tr><td>Top bar</td><td>Power test</td><td><strong>Transmits.</strong> Tests each band into a dummy load and writes a support report</td></tr>
+<tr><td>Top bar</td><td>Past tests</td><td>Reads back saved power test reports</td></tr>
+<tr><td>Top bar</td><td>Open log folder</td><td>Shows the log files</td></tr>
+<tr><td>Top bar</td><td>Check for update</td><td>Installs the latest release, after asking</td></tr>
+<tr><td>Top bar</td><td>Fix firewall</td><td>Adds the Windows Firewall rule, after asking</td></tr>
+<tr><td>Top bar</td><td>Report new codes</td><td>Shows unknown codes, to send as a GitHub issue</td></tr>
+<tr><td>Help menu</td><td>User guide (F1)</td><td>Opens a short guide</td></tr>
+<tr><td>Help menu</td><td>Temperature units</td><td>Celsius or Fahrenheit</td></tr>
+<tr><td>Help menu</td><td>Power alarm limits</td><td>Sets the percentages for the power alarms</td></tr>
+<tr><td>Help menu</td><td>Clean up logs</td><td>Zips or deletes old session logs, after asking</td></tr>
+<tr><td>Help menu</td><td>Install / Remove</td><td>Installs or uninstalls it for your account, after asking</td></tr>
+<tr><td>Main window</td><td>Find radios</td><td>Searches your network for radios</td></tr>
+<tr><td>Main window</td><td>Mark</td><td>Adds a marker to the log and saves the data around it</td></tr>
+<tr><td>Main window</td><td>Graphs</td><td>Opens the power, fan and temperature graphs</td></tr>
+</table>
+</section>
+
+<section id="power-test">
+<h2>Power test</h2>
+<div class="warn"><strong>This transmits.</strong> Use a dummy load rated for the radio's full power: <strong>500 W</strong> for Aurora radios (the third group of the serial number starts with <code>05</code>), otherwise <strong>100 W</strong>. SmartSDR or Maestro must be running with a transmit slice. Be able to switch the radio off as a last resort.</div>
+<ol>
+<li>Connect, then press <strong>Power test</strong>.</li>
+<li>Enter the support ticket number, choose the antenna port with the dummy load, enter the load's rating and confirm each statement.</li>
+<li>For each band press <strong>Test this band</strong> and confirm, or <strong>Skip band</strong>. Elenchus changes band, bypasses the tuner, and sends 10 seconds at TUNE setting 10, then 10 seconds at 100 if the first passed. On Aurora the settings are a percentage: 10 is about 50 W and 100 about 500 W.</li>
+<li>Press <strong>Report</strong>, then copy it into your ticket.</li>
+</ol>
+<p>Every test is saved as it goes, named by date, time and serial number, in <code>Documents\Elenchus\logs\power-tests</code>. Press <strong>Past tests</strong> to read or copy one later. Log clean-up does not remove them.</p>
+<h3>Reading the power figures</h3>
+<p>A radio may not show exactly 100 watts on every band. This is due to non-linearities in the power amplifier, and it is not a radio defect. RF power levels are within 10% of the rated value either way (90 to 110 watts on a 100 W radio). They also depend on the supply voltage. On 100 W radios, DC voltage under load below 13.0 V is flagged, and you can change that figure.</p>
+<h3>When it stops</h3>
+<ul>
+<li>The <strong>whole test ends</strong> if SWR rises by 0.3 or more above its usual value on that band. That suggests the dummy load is failing.</li>
+<li>A band stops on a radio fault, SWR of 2.0 or more, lost meter data, or a change of antenna, frequency or power.</li>
+<li><strong>STOP</strong> or Esc stops it, and a 20 second transmit time-out is set in the radio as a backstop.</li>
+<li>Elenchus does not key unless the radio reports the band, antenna and power that were asked for.</li>
+<li><strong>Practice run</strong> does everything except transmit.</li>
+</ul>
+<p>Afterwards, check your transmit antenna and turn the antenna tuner back on. Bands are 160 m to 6 m without 60 m, at North American band centres (6 m at 50.313 MHz).</p>
+</section>
+
+<section id="alarms">
+<h2>Power alarms</h2>
+<p>Elenchus takes the first three transmit cycles made with the same settings as normal. If two cycles in a row then show either of these, it logs a red <strong>alarm</strong> entry, saves the data around it and marks the power graph.</p>
+<table>
+<tr><th>Alarm</th><th>Default</th><th>Judged in</th></tr>
+<tr><td>Forward power down</td><td>15%</td><td>CW, digital modes, FM and TUNE</td></tr>
+<tr><td>Reflected power up, as a share of forward</td><td>15%</td><td>all modes</td></tr>
+</table>
+<p>Set your own percentages with <strong>Help</strong>, then <strong>Power alarm limits</strong>. Smaller is more sensitive, and 0 turns an alarm off. A new limit applies from the next transmit cycle.</p>
+<p>It starts a new baseline, without alarming, when you change power, the power limit, antenna, mode, frequency (10 kHz steps), the tuner state, or the transmit audio level.</p>
+</section>
+
+<section id="firewall">
+<h2>Firewall rule</h2>
+<p>The meter readings arrive as UDP packets from the radio. If Windows Firewall blocks them, Elenchus still connects and logs radio messages, but the readings show <code>n/a</code> and the status line says there is no meter data.</p>
+<p><strong>The easy way:</strong> press <strong>Fix firewall</strong> and approve the Windows permission prompt.</p>
+<p><strong>By hand:</strong> open Windows Security, then Firewall &amp; network protection, then Allow an app through firewall. Click Change settings and tick Private for Elenchus (use Allow another app if it is not listed), then restart Elenchus. Or run this once in PowerShell as Administrator, with the real path to your copy:</p>
+<pre>New-NetFirewallRule -DisplayName "Elenchus" -Direction Inbound -Program "C:\Tools\Elenchus\Elenchus.exe" -Protocol UDP -Action Allow -Profile Private</pre>
+<p>Windows rules apply to one file location, so a copy in a new folder needs its own rule. A Block rule left behind by a dismissed prompt overrides an allow rule, so delete it. This assumes your network is set to Private in Windows.</p>
+</section>
+
+<section id="logs">
+<h2>Log files</h2>
+<p>Each connection gets its own folder under <code>Documents\Elenchus\logs</code>:</p>
+<ul>
+<li><code>events.log</code>: numbered faults, warnings, markers and notes</li>
+<li><code>capture-NNN.log</code>: API lines and meter samples around an event</li>
+<li><code>traffic.log</code>: every API line sent and received</li>
+<li><code>meters.csv</code>: last, minimum and maximum per meter, each second</li>
+<li><code>meter-definitions.csv</code>: what the radio says each meter is</li>
+</ul>
+<p>Elenchus offers to tidy up when the logs pass 500 MB (asking at most weekly), or once a month when some are more than 30 days old. <strong>Zip them</strong> moves old sessions to <code>logs\archive</code>. <strong>Delete them</strong> removes them for good. <strong>Help</strong>, then <strong>Clean up logs</strong>, does the same at any time.</p>
+<div class="warn"><strong>Before you post a log publicly,</strong> check it. Logs can contain your IP addresses, radio serial number, callsign and location.</div>
+</section>
+
+<section id="codes">
+<h2>Teaching it new codes</h2>
+<p><code>dictionary.json</code>, next to the program, holds the known message codes, interlock states and reasons, and the SWR alarm level. Updates replace it, so put your own entries in <code>dictionary.user.json</code>, which updates never touch. Reconnect to use a new entry.</p>
+<p>When the radio sends something Elenchus does not know, the <strong>Report new codes</strong> button shows a count. It shows you the text first, with addresses, serial numbers, callsign and names removed where it recognises them, and you can edit it. It becomes a public GitHub issue only when you submit it, and you need a GitHub account. Elenchus sends nothing by itself.</p>
+</section>
+
+<section id="limits">
+<h2>Known limits</h2>
+<ul>
+<li>The meaning of the individual PA fault status bits is not known yet.</li>
+<li>Normal ranges for voltage, temperature and fan speed are not judged.</li>
+<li>Meters differ between radio models, and some tiles may show <code>n/a</code>.</li>
+<li>SmartLink is not supported. Use your LAN or a VPN.</li>
+<li>The Power test has been run on a FLEX-6600, but not yet on a 500 W Aurora.</li>
+</ul>
+</section>
+
+</main>
+<footer>
+<p>Michael Walker, VA3MW (and Claude). Please quote the version number, shown in the window title, when you report a problem. <a href="https://github.com/va3mw/Elenchus/blob/main/CHANGELOG.md">What changed in each version</a>.</p>
+</footer>
+</body>
+</html>

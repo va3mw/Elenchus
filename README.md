@@ -13,6 +13,8 @@ during and after a problem.
 
 ![The Elenchus main window beside the power, fan and temperature graphs](docs/screenshot.png)
 
+**User guide:** [va3mw.github.io/Elenchus](https://va3mw.github.io/Elenchus/)
+
 ## What it does
 
 - **Live readings:** TX state, SWR, forward power, PA and FPGA temperature, supply voltages
