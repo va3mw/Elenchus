@@ -30,7 +30,7 @@ public class RadioMonitor
     readonly Dictionary<string, GuiClient> _clients = new();
     string _interlockTimeout = "";
     readonly PowerWatch _watch = new();
-    string _txUsedAntenna = "", _txUsedMode = "", _alarmSinceTick = "";
+    string _txUsedAntenna = "", _txUsedMode = "", _txUsedFreq = "", _alarmSinceTick = "";
     bool _onAir;
     string _txSource = "";
     long _txStarted;
@@ -148,7 +148,8 @@ public class RadioMonitor
             string client = kv.GetValueOrDefault("tx_client_handle", "");
             string antennaUsed = _txUsedAntenna = TxAntenna(client);
             _txUsedMode = TxMode(client);
-            _rec.Event("info", $"Transmit started{(_txSource == "" ? "" : ", source " + _txSource)}, antenna {antennaUsed}, mode {_txUsedMode}", capture: false);
+            _txUsedFreq = TxFrequency(client);
+            _rec.Event("info", $"Transmit started{(_txSource == "" ? "" : ", source " + _txSource)}, antenna {antennaUsed}, {_txUsedFreq}, mode {_txUsedMode}", capture: false);
         }
         else if (_onAir && state is not ("TRANSMITTING" or "PTT_REQUESTED"))
         {
@@ -222,7 +223,7 @@ public class RadioMonitor
 
         double seconds = (Environment.TickCount64 - _txStarted) / 1000.0;
         string head = string.Create(CultureInfo.InvariantCulture,
-            $"Transmit ended{(_txSource == "" ? "" : ", source " + _txSource)}, mode {_txUsedMode}, {seconds:0.0} s");
+            $"Transmit ended{(_txSource == "" ? "" : ", source " + _txSource)}, {_txUsedFreq}, mode {_txUsedMode}, {seconds:0.0} s");
         return head + ": " + string.Join(", ",
             Item("peak power", "FWDPWR", "0.0", " W", dbm => Math.Pow(10, (dbm - 30) / 10)),
             Item("max SWR", "SWR", "0.00"),
@@ -309,6 +310,14 @@ public class RadioMonitor
     /// The mode (USB, CW, DIGU and so on) of the same slice.
     string TxMode(string client) =>
         TxSliceField(client, "mode") ?? _transmit.GetValueOrDefault("tx_slice_mode", "n/a");
+
+    /// The transmit frequency, as "14.175000 MHz".
+    string TxFrequency(string client)
+    {
+        string? text = TxSliceField(client, "RF_frequency") ?? _transmit.GetValueOrDefault("freq");
+        return double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var mhz)
+            ? mhz.ToString("0.000000", CultureInfo.InvariantCulture) + " MHz" : "frequency n/a";
+    }
 
     string? TxSliceField(string client, string key)
     {

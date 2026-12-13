@@ -19,6 +19,9 @@ sealed class SteadyListView : ListView
         ContextMenuStrip = menu;
     }
 
+    /// Raised after a copy, with the number of rows copied and the number in the list.
+    public event Action<int, int>? Copied;
+
     protected override void OnKeyDown(KeyEventArgs e)
     {
         if (e.Control && e.KeyCode == Keys.C) { Copy(everything: false); e.SuppressKeyPress = true; }
@@ -45,7 +48,11 @@ sealed class SteadyListView : ListView
             if (item.Tag is DateTime) cells[0] = "#" + cells[0];
             return string.Join("\t", cells);
         });
-        try { Clipboard.SetDataObject(string.Join(Environment.NewLine, lines), true, 5, 100); }
+        try
+        {
+            Clipboard.SetDataObject(string.Join(Environment.NewLine, lines), true, 5, 100);
+            Copied?.Invoke(rows.Count, Items.Count);
+        }
         catch (System.Runtime.InteropServices.ExternalException) { }  // clipboard held by another program
     }
 }
