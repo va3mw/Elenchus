@@ -8,6 +8,7 @@ MINOR goes up for new features and PATCH for fixes only.
 - Graphs now show the microphone level (MIC) and mic peak (MICPEAK) in dBFS
 - The graph window has two pages: power, mic and PA temperature, then fan speed and FPGA temperature
 - New Mic peak tile in the top row (the tiles are a little narrower to fit it). It flashes red for two seconds when the mic peak goes over 0 dBFS
+- Mic overdrive is recorded: when the mic peak goes over 0 dBFS an alarm entry is logged and the 30 seconds either side are saved, the Mic peak graph gets a red flag, and the transmit summary shows the max mic peak with MIC OVERDRIVE
 - A program icon for the exe, the desktop and Start menu shortcuts, and the window title bar. `tools/make_icon.py` draws it
 
 ## 0.19.1 (2026-12-14)

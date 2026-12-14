@@ -23,7 +23,7 @@ sealed class GraphForm : Form
         new("Forward power", "W", 10, Palette.Green, p => p.Forward, 'F'),
         new("Reflected power", "W", 1, Palette.Amber, p => p.Reflected, 'R'),
         new("Mic level", "dBFS", 20, Palette.Blue, p => p.Mic),
-        new("Mic peak", "dBFS", 20, Palette.Purple, p => p.MicPeak),
+        new("Mic peak", "dBFS", 20, Palette.Purple, p => p.MicPeak, 'M'),
         new("PA temp", Degrees, 10, Palette.Red, p => p.Pa),
     ];
 
@@ -54,7 +54,7 @@ sealed class GraphForm : Form
         var bar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(4) };
         bar.Controls.Add(new Label { Text = "Show last:", AutoSize = true, Margin = new Padding(3, 8, 3, 0) });
         bar.Controls.Add(_span);
-        bar.Controls.Add(new Label { Text = "Shaded = transmitting     Red line with a # number = fault (log entry)     Red flag = power alarm", AutoSize = true, Margin = new Padding(16, 8, 3, 0) });
+        bar.Controls.Add(new Label { Text = "Shaded = transmitting     Red line with a # number = fault (log entry)     Red flag = power or mic overdrive alarm", AutoSize = true, Margin = new Padding(16, 8, 3, 0) });
 
         string[] names = ["Power, mic and PA temp", "Fan and FPGA temp"];
         for (int i = 0; i < _plots.Length; i++)
