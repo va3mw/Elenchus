@@ -517,12 +517,27 @@ public class RadioMonitor
         }
     }
 
+    /// PA fault status bits whose meaning is known (from FlexRadio engineering).
+    static readonly (int Bit, string Meaning)[] PaBits =
+    [
+        (0x01, "Overcurrent, a hardware fault: the PA current went over its hardware limit")
+    ];
+
     void CheckPaStatus(short raw)
     {
         if (raw == _paStatus) return;
         _paStatus = raw;
-        if (raw != 0) _findings.Add("PA status bits", $"0x{(ushort)raw:X2}", "meaning not yet known");
-        if (raw != 0) _rec.Event("warning", $"PA fault status bits 0x{(ushort)raw:X2} (meaning not yet known)", capture: true);
+        if (raw == 0) return;
+        var meanings = new List<string>();
+        int unknown = (ushort)raw;
+        foreach (var (bit, meaning) in PaBits)
+            if ((unknown & bit) != 0) { meanings.Add(meaning); unknown &= ~bit; }
+        if (unknown != 0)
+        {
+            meanings.Add($"bits 0x{unknown:X2} meaning not yet known");
+            _findings.Add("PA status bits", $"0x{unknown:X2}", "meaning not yet known");
+        }
+        _rec.Event("warning", $"PA fault status bits 0x{(ushort)raw:X2}: {string.Join("; ", meanings)}", capture: true);
     }
 
     /// An operator's comment. Captured like a marker so the surrounding data is kept.
