@@ -226,10 +226,27 @@ first, with addresses, serial numbers, callsign and names removed where it recog
 You can edit it. It becomes a public GitHub issue only when you submit it, and you need a
 GitHub account. Elenchus sends nothing by itself.
 
-## PA fault: Overcurrent (status bit 0x01)
+## PA fault status bits
 
-When the radio sets PA fault status bit 0x01, Elenchus logs it as **Overcurrent**. Background from
-Tony at FlexRadio, shared by him on the FlexRadio Community in December 2026:
+The radio reports PA faults as bits of one status value (a uint8). Several can be set at once.
+Elenchus logs them by name:
+
+| Bit | Value | Fault |
+|-----|-------|-------|
+| 0 | 0x01 | Overcurrent |
+| 1 | 0x02 | Load resistance |
+| 2 | 0x04 | SWR |
+| 3 | 0x08 | Temperature |
+| 4 | 0x10 | GAN |
+| 5 | 0x20 | Return loss |
+| 6 | 0x40 | Load R |
+| 7 | 0x80 | QSK timeout |
+
+A bit outside these is logged as not yet known, and can be sent with **Report new codes**.
+
+### Overcurrent (0x01)
+
+Background from Tony at FlexRadio, shared by him on the FlexRadio Community in December 2026:
 
 - The Overcurrent fault is the last line of defense for the PA, and the oldest fault of all.
 - It is a **hardware fault**: no software is involved in detecting it or acting on it. It is the
@@ -261,7 +278,7 @@ to the AetherSDR authors.
 
 ## Known limits
 
-- Only PA fault status (`PASTAT`) bit 0x01 (Overcurrent) has a known meaning. Other bits show as unknown.
+- Only the low eight PA fault status (`PASTAT`) bits have known meanings. Any other bit shows as unknown.
 - Normal ranges for voltage, temperature and fan speed are not judged.
 - Meters differ between radio models, and some tiles may show `n/a`.
 - The PGXL and TGXL tiles have been checked with simulated meters only, not yet on real hardware.

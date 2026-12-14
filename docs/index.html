@@ -48,7 +48,7 @@ footer{padding:0 20px 40px;color:#59627a;font-size:.9rem}
 <a href="#firewall">Firewall</a>
 <a href="#logs">Log files</a>
 <a href="#codes">New codes</a>
-<a href="#overcurrent">Overcurrent</a>
+<a href="#overcurrent">PA fault bits</a>
 <a href="#pgxl">PGXL and TGXL</a>
 <a href="#limits">Limits</a>
 </div></nav>
@@ -190,8 +190,22 @@ Transmit ended, source TUNE, 14.100000 MHz, mode USB, 4.2 s: peak power 25.1 W, 
 </section>
 
 <section id="overcurrent">
-<h2>PA fault: Overcurrent (status bit 0x01)</h2>
-<p>When the radio sets PA fault status bit 0x01, Elenchus logs it as <strong>Overcurrent</strong>. Background from Tony at FlexRadio, shared by him on the FlexRadio Community in December 2026:</p>
+<h2>PA fault status bits</h2>
+<p>The radio reports PA faults as bits of one status value (a uint8). Several can be set at once. Elenchus logs them by name:</p>
+<table>
+<tr><th>Bit</th><th>Value</th><th>Fault</th></tr>
+<tr><td>0</td><td>0x01</td><td>Overcurrent</td></tr>
+<tr><td>1</td><td>0x02</td><td>Load resistance</td></tr>
+<tr><td>2</td><td>0x04</td><td>SWR</td></tr>
+<tr><td>3</td><td>0x08</td><td>Temperature</td></tr>
+<tr><td>4</td><td>0x10</td><td>GAN</td></tr>
+<tr><td>5</td><td>0x20</td><td>Return loss</td></tr>
+<tr><td>6</td><td>0x40</td><td>Load R</td></tr>
+<tr><td>7</td><td>0x80</td><td>QSK timeout</td></tr>
+</table>
+<p>A bit outside these is logged as not yet known, and can be sent with <strong>Report new codes</strong>.</p>
+<h3>Overcurrent (0x01)</h3>
+<p>Background from Tony at FlexRadio, shared by him on the FlexRadio Community in December 2026:</p>
 <ul>
 <li>The Overcurrent fault is the last line of defense for the PA, and the oldest fault of all.</li>
 <li>It is a <strong>hardware fault</strong>: no software is involved in detecting it or acting on it. It is the only hardware fault that cannot be inhibited.</li>
@@ -211,7 +225,7 @@ Transmit ended, source TUNE, 14.100000 MHz, mode USB, 4.2 s: peak power 25.1 W, 
 <section id="limits">
 <h2>Known limits</h2>
 <ul>
-<li>Only PA fault status bit 0x01 (Overcurrent) has a known meaning. Other bits show as unknown.</li>
+<li>Only the low eight PA fault status bits have known meanings. Any other bit shows as unknown.</li>
 <li>Normal ranges for voltage, temperature and fan speed are not judged.</li>
 <li>Meters differ between radio models, and some tiles may show <code>n/a</code>.</li>
 <li>SmartLink is not supported. Use your LAN or a VPN.</li>
