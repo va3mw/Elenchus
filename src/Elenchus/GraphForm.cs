@@ -17,25 +17,30 @@ sealed class GraphForm : Form
 
     const string Degrees = "degrees";   // shown in whichever temperature unit is chosen
 
-    /// Page 1: power, microphone level and PA temperature.
+    /// Page 1: power and microphone level.
     static readonly Trace[] PowerTraces =
     [
         new("Forward power", "W", 10, Palette.Green, p => p.Forward, 'F'),
         new("Reflected power", "W", 1, Palette.Amber, p => p.Reflected, 'R'),
         new("Mic level", "dBFS", 20, Palette.Blue, p => p.Mic),
         new("Mic peak", "dBFS", 20, Palette.Purple, p => p.MicPeak, 'M'),
-        new("PA temp", Degrees, 10, Palette.Red, p => p.Pa),
     ];
 
-    /// Page 2: fan speed and FPGA temperature.
+    /// Page 2: fan speed and temperatures.
     static readonly Trace[] FanTraces =
     [
         new("Main fan", "RPM", 200, Palette.Blue, p => p.Fan),
         new("FPGA temp", Degrees, 10, Palette.Purple, p => p.Fpga),
+        new("PA temp", Degrees, 10, Palette.Red, p => p.Pa),
     ];
 
     readonly Plot[] _plots = [new(PowerTraces), new(FanTraces)];
-    readonly TabControl _pages = new() { Dock = DockStyle.Fill };
+    readonly TabControl _pages = new()
+    {
+        Dock = DockStyle.Fill, DrawMode = TabDrawMode.OwnerDrawFixed, SizeMode = TabSizeMode.Fixed,
+        ItemSize = new Size(230, 32), Padding = new Point(12, 4), Font = new Font("Segoe UI", 10, FontStyle.Bold)
+    };
+    static readonly Color[] TabColours = [Palette.Green, Palette.Blue];
     readonly ComboBox _span = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 120 };
     List<HistoryPoint> _points = [];
     List<FaultMark> _faults = [];
@@ -56,7 +61,7 @@ sealed class GraphForm : Form
         bar.Controls.Add(_span);
         bar.Controls.Add(new Label { Text = "Shaded = transmitting     Red line with a # number = fault (log entry)     Red flag = power or mic overdrive alarm", AutoSize = true, Margin = new Padding(16, 8, 3, 0) });
 
-        string[] names = ["Power, mic and PA temp", "Fan and FPGA temp"];
+        string[] names = ["Power and mic", "Fan and temperatures"];
         for (int i = 0; i < _plots.Length; i++)
         {
             _plots[i].Paint += Draw;
@@ -64,6 +69,7 @@ sealed class GraphForm : Form
             page.Controls.Add(_plots[i]);
             _pages.TabPages.Add(page);
         }
+        _pages.DrawItem += DrawTab;
         Controls.Add(_pages);
         Controls.Add(bar);
     }
@@ -73,6 +79,17 @@ sealed class GraphForm : Form
         _points = points;
         _faults = faults;
         InvalidatePlots();
+    }
+
+    /// Each page's tab has its own colour: solid with white text when selected, a pale tint with dark text otherwise.
+    void DrawTab(object? sender, DrawItemEventArgs e)
+    {
+        bool selected = e.Index == _pages.SelectedIndex;
+        var colour = TabColours[e.Index % TabColours.Length];
+        var fill = selected ? colour : Color.FromArgb(Math.Min(255, colour.R / 4 + 190), Math.Min(255, colour.G / 4 + 190), Math.Min(255, colour.B / 4 + 190));
+        using (var brush = new SolidBrush(fill)) e.Graphics.FillRectangle(brush, e.Bounds);
+        TextRenderer.DrawText(e.Graphics, _pages.TabPages[e.Index].Text, _pages.Font, e.Bounds,
+            selected ? Color.White : Palette.Navy, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
     }
 
     void InvalidatePlots() { foreach (var plot in _plots) plot.Invalidate(); }

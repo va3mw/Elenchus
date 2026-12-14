@@ -77,7 +77,7 @@ Leave it running next to SmartSDR and it records what the radio reported before,
 <h2>What it does</h2>
 <ul>
 <li><strong>Live readings:</strong> TX state, SWR, forward power, PA and FPGA temperature, supply voltages and fan RPM, plus a meter list with minimum and maximum values.</li>
-<li><strong>Graphs:</strong> two pages over 5, 15 or 60 minutes. Page 1 has forward and reflected power, mic level, mic peak (dBFS) and PA temperature; page 2 has fan speed and FPGA temperature, with transmit periods shaded. A red line runs through all the graphs at each fault, labelled with its log entry number.</li>
+<li><strong>Graphs:</strong> two pages over 5, 15 or 60 minutes. Tab 1 (green) has forward and reflected power, mic level and mic peak (dBFS); tab 2 (blue) has fan speed, FPGA temperature and PA temperature, with transmit periods shaded. A red line runs through all the graphs at each fault, labelled with its log entry number.</li>
 <li><strong>Tuner status:</strong> ATU state is logged at connect and on every change.</li>
 <li><strong>Mic peak tile:</strong> the last tile in the top row shows the microphone peak level in dBFS. It flashes red for two seconds whenever the peak goes over 0 dBFS, which means the microphone audio is clipping. Each overdrive is also recorded: a red alarm entry in the log (saving the 30 seconds before and after, like other alarms), a red flag on the Mic peak graph, and the transmit summary shows the max mic peak with MIC OVERDRIVE. Readings over 0 dBFS more than five seconds apart count as separate overdrives.</li>
 <li><strong>PGXL and TGXL:</strong> when the radio reports a Power Genius XL or Tuner Genius XL, a second row of tiles shows the PGXL power, SWR, drive, drain current and temperature, and the TGXL power and SWR. Their peaks are added to the transmit log entries.</li>
@@ -122,7 +122,7 @@ Transmit ended, source TUNE, 14.100000 MHz, mode USB, 4.2 s: peak power 25.1 W, 
 <tr><td>Help menu</td><td>Install / Remove</td><td>Installs or uninstalls it for your account, after asking</td></tr>
 <tr><td>Main window</td><td>Find radios</td><td>Searches your network for radios</td></tr>
 <tr><td>Main window</td><td>Mark</td><td>Adds a marker to the log and saves the data around it</td></tr>
-<tr><td>Main window</td><td>Graphs</td><td>Opens the graphs (power, mic and PA temperature; fan and FPGA temperature)</td></tr>
+<tr><td>Main window</td><td>Graphs</td><td>Opens the graphs (power and mic; fan and temperatures)</td></tr>
 </table>
 </section>
 
