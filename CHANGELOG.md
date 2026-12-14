@@ -6,6 +6,7 @@ MINOR goes up for new features and PATCH for fixes only.
 ## 0.20.1 (2026-12-14)
 
 - Graphs: PA temperature moved to the second tab, with fan speed and FPGA temperature. The tabs are bigger and coloured so they are easy to see
+- New README and guide screenshot, taken on a real radio, showing the Mic peak tile and a mic overdrive alarm
 
 ## 0.20.0 (2026-12-14)
 

@@ -11,7 +11,7 @@ during and after a problem.
 > This is an early, independent amateur radio project. It is not an official FlexRadio
 > product and is not supported by FlexRadio. So far it has been tried on an AU-520.
 
-![The Elenchus main window beside the power, fan and temperature graphs](docs/screenshot.png)
+![The Elenchus main window with the Mic peak tile and a red mic overdrive alarm in the log](docs/screenshot.png)
 
 **User guide:** [va3mw.github.io/Elenchus](https://va3mw.github.io/Elenchus/)
 
