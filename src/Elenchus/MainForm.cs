@@ -52,6 +52,10 @@ sealed partial class MainForm : Form
         Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Elenchus", "logs");
 
     Session? _session;
+    /// Second row of tiles for a PGXL or TGXL, shown only while the radio reports one.
+    readonly FlowLayoutPanel _external = new() { Dock = DockStyle.Fill, AutoSize = true, Visible = false, WrapContents = true, Margin = new Padding(0) };
+    readonly Dictionary<string, Tile> _externalTiles = new();
+    string _externalShape = "";
     string _host = "";
     long _lastEvent;
     DateTime _connectedAt;
@@ -117,7 +121,11 @@ sealed partial class MainForm : Form
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layout.Controls.Add(header, 0, 0);
         layout.Controls.Add(bar, 0, 1);
-        layout.Controls.Add(tiles, 0, 2);
+        var tileArea = new TableLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, ColumnCount = 1, RowCount = 2 };
+        tileArea.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        tileArea.Controls.Add(tiles, 0, 0);
+        tileArea.Controls.Add(_external, 0, 1);
+        layout.Controls.Add(tileArea, 0, 2);
         layout.Controls.Add(_meters, 0, 3);
         layout.Controls.Add(_events, 0, 4);
         layout.Controls.Add(noteBar, 0, 5);
@@ -203,6 +211,45 @@ sealed partial class MainForm : Form
         else _voltATile.Set(Show(voltsA, "0.00", " V"), Live(voltsA, Palette.Blue));
         _voltBTile.Set(Show(voltsB, "0.00", " V"), Live(voltsB, Palette.Blue));
         _fanTile.Set(Show(fan, "0", " RPM"), Live(fan, Palette.Teal));
+        ShowExternal(_session?.Monitor.External() ?? []);
+    }
+
+    /// Tiles for the Power Genius XL (power, SWR, drive, drain current, temperature) and the
+    /// Tuner Genius XL (power, SWR), from the meters the radio relays.
+    void ShowExternal(List<RadioMonitor.ExternalReading> devices)
+    {
+        string shape = string.Join(",", devices.Select(d => d.Kind));
+        if (shape != _externalShape)
+        {
+            _externalShape = shape;
+            _external.Controls.Clear();
+            _externalTiles.Clear();
+            foreach (var device in devices)
+                foreach (string what in device.Kind == "TGXL" ? new[] { "power", "SWR" } : new[] { "power", "SWR", "drive", "Id", "temp" })
+                {
+                    var tile = new Tile($"{device.Kind} {what}") { Dock = DockStyle.None, Width = 120 };
+                    _externalTiles[$"{device.Kind}/{what}"] = tile;
+                    _external.Controls.Add(tile);
+                }
+            _external.Visible = devices.Count > 0;
+        }
+
+        static string Show(double? v, string format, string unit) =>
+            v is double x ? x.ToString(format, CultureInfo.InvariantCulture) + unit : "n/a";
+        static Color Live(double? v, Color fill) => v == null ? Palette.Grey : fill;
+        foreach (var device in devices)
+        {
+            void Put(string what, double? value, string format, string unit, Color fill)
+            {
+                if (_externalTiles.TryGetValue($"{device.Kind}/{what}", out var tile)) tile.Set(Show(value, format, unit), Live(value, fill));
+            }
+            Put("power", device.Watts, "0", " W", Palette.Purple);
+            Put("SWR", device.Swr, "0.00", "",
+                device.Swr is not { } swr ? Palette.Grey : swr >= _swrAlarm ? Palette.Red : swr >= 1.5 ? Palette.Amber : Palette.Green);
+            Put("drive", device.DriveWatts, "0.0", " W", Palette.Purple);
+            Put("Id", device.Amps, "0.0", " A", Palette.Blue);
+            Put("temp", device.Celsius is { } c ? Temperature.Chosen(c) : null, "0", " \u00B0" + Temperature.Letter, Palette.Teal);
+        }
     }
 
     static Color Tint(string unit) => unit switch

@@ -36,6 +36,11 @@ public class RadioMonitor
     long _txStarted;
     readonly Dictionary<string, double> _txWorst = new();
 
+    /// A Power Genius XL or Tuner Genius XL (or another amplifier) that the radio reports. The radio
+    /// relays its readings as meters from source AMP, told apart by the device handle.
+    sealed class Device { public string Kind = "", Model = "", Serial = "", State = ""; }
+    readonly Dictionary<uint, Device> _devices = new();
+
     public long MeterPackets { get; private set; }
 
     public RadioMonitor(KnownCodes known, Recorder rec, Findings? findings = null)
@@ -101,6 +106,7 @@ public class RadioMonitor
         if (status.StartsWith("meter ")) Meter(status[6..]);
         else if (status.StartsWith("interlock ")) Interlock(status);
         else if (status.StartsWith("atu ")) Atu(status);
+        else if (status.StartsWith("amplifier ")) Amplifier(status);
         else if (status.StartsWith("slice ")) Slice(status);
         else if (status.StartsWith("client ")) Client(status);
         // "transmit band N" is the stored setting for some other band, not what is in force now.
@@ -108,6 +114,119 @@ public class RadioMonitor
         {
             foreach (var (key, value) in Protocol.KeyValues(status)) _transmit[key] = value;
             _txAntenna = _transmit.GetValueOrDefault("tx_antenna", _txAntenna);
+        }
+    }
+
+    static uint? HandleOf(string text)
+    {
+        text = text.Trim();
+        bool ok = text.StartsWith("0x", StringComparison.OrdinalIgnoreCase)
+            ? uint.TryParse(text[2..], NumberStyles.HexNumber, CultureInfo.InvariantCulture, out uint handle)
+            : uint.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out handle);
+        return ok && handle != 0 ? handle : null;
+    }
+
+    /// "amplifier 0x7BFE73CC ip=... model=PowerGeniusXL serial_num=... ant=... state=IDLE"
+    void Amplifier(string status)
+    {
+        var parts = status.Split(' ', 3, StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length < 2 || HandleOf(parts[1]) is not { } handle) return;
+        if (status.TrimEnd().EndsWith("removed"))
+        {
+            if (_devices.Remove(handle, out var gone)) _rec.Event("info", $"{(gone.Kind == "" ? "Amplifier" : gone.Kind)} removed", capture: false);
+            return;
+        }
+        var values = Protocol.KeyValues(status);
+        bool isNew = !_devices.TryGetValue(handle, out var device);
+        if (isNew) _devices[handle] = device = new Device();
+        if (values.TryGetValue("model", out var model))
+        {
+            device!.Model = model;
+            device.Kind = model switch { "PowerGeniusXL" => "PGXL", "TunerGeniusXL" => "TGXL", _ => model };
+        }
+        if (values.TryGetValue("serial_num", out var serial)) device!.Serial = serial;
+        if (values.TryGetValue("state", out var state)) device!.State = state;
+        if (isNew)
+            _rec.Event("info", $"{(device!.Kind == "" ? "Amplifier" : device.Kind)} reported by the radio{(device.Serial == "" ? "" : ", serial " + device.Serial)}", capture: false);
+    }
+
+    /// The reading of one named meter of one device, with its definition.
+    (MeterDef Def, double Value)? DeviceMeter(uint handle, string name)
+    {
+        foreach (var def in _defs.Values)
+            if (def.Source == "AMP" && def.Name == name && HandleOf(def.Num) == handle
+                && _readings.TryGetValue(def.Id, out var r) && r.Seen)
+                return (def, r.Last);
+        return null;
+    }
+
+    static double WattsFromDbm(double dbm) => Math.Pow(10, (dbm - 30) / 10);
+
+    /// The meters are return loss in dB. Zero reflection is infinite return loss, so cap SWR at 99.9.
+    static double SwrFromReturnLoss(double returnLoss)
+    {
+        double rho = Math.Pow(10, -Math.Abs(returnLoss) / 20);
+        return rho < 0.999 ? (1 + rho) / (1 - rho) : 99.9;
+    }
+
+    /// An external amplifier or tuner, as last read from the radio's relayed meters.
+    public record ExternalReading(string Kind, string State, double? Watts, double? Swr, double? DriveWatts, double? Amps, double? Celsius);
+
+    /// Devices the radio reports, the Power Genius XL first. Power at or below the meter's own floor is 0 W.
+    public List<ExternalReading> External()
+    {
+        lock (_gate)
+        {
+            return _devices.OrderBy(d => d.Value.Kind == "PGXL" ? 0 : d.Value.Kind == "TGXL" ? 1 : 2)
+                .Select(entry =>
+                {
+                    uint handle = entry.Key;
+                    double? Power(string name) => DeviceMeter(handle, name) is { } m
+                        ? m.Value <= (double.TryParse(m.Def.Low, NumberStyles.Float, CultureInfo.InvariantCulture, out var floor) ? floor : 30) + 0.05
+                            ? 0 : WattsFromDbm(m.Value)
+                        : null;
+                    return new ExternalReading(entry.Value.Kind == "" ? "Amp" : entry.Value.Kind, entry.Value.State,
+                        Power("FWD"),
+                        DeviceMeter(handle, "RL") is { } rl ? SwrFromReturnLoss(rl.Value) : null,
+                        Power("DRV"),
+                        DeviceMeter(handle, "ID") is { } id ? id.Value : null,
+                        DeviceMeter(handle, "TEMP") is { } t ? Temperature.Celsius(t.Value, t.Def.Unit) : null);
+                }).ToList();
+        }
+    }
+
+    /// Records the worst value of each external device meter seen during a transmission.
+    void TrackDevice(MeterDef def, double value)
+    {
+        if (!_onAir || def.Name is not ("FWD" or "RL" or "DRV" or "ID" or "TEMP")) return;
+        if (!_txWorst.TryGetValue(def.Key, out var worst)) _txWorst[def.Key] = value;
+        else _txWorst[def.Key] = def.Name == "RL" ? Math.Min(worst, value) : Math.Max(worst, value);   // least return loss is the worst SWR
+    }
+
+    /// "PGXL peak power 480.0 W, max SWR 1.12, ..." for each external device, for the transmit summary.
+    IEnumerable<string> DeviceSummaries()
+    {
+        foreach (var (handle, device) in _devices.OrderBy(d => d.Value.Kind == "PGXL" ? 0 : d.Value.Kind == "TGXL" ? 1 : 2))
+        {
+            // Slow meters (current, temperature) may not report during a short transmission: use the last reading.
+            double? Worst(string name, bool fallback)
+            {
+                foreach (var def in _defs.Values)
+                    if (def.Source == "AMP" && def.Name == name && HandleOf(def.Num) == handle)
+                    {
+                        if (_txWorst.TryGetValue(def.Key, out var worst)) return worst;
+                        return fallback && _readings.TryGetValue(def.Id, out var r) && r.Seen ? r.Last : null;
+                    }
+                return null;
+            }
+            var items = new List<string>();
+            if (Worst("FWD", false) is { } fwd) items.Add(string.Create(CultureInfo.InvariantCulture, $"peak power {(fwd <= 30.05 ? 0 : WattsFromDbm(fwd)):0.0} W"));
+            if (Worst("RL", false) is { } rl) items.Add(string.Create(CultureInfo.InvariantCulture, $"max SWR {SwrFromReturnLoss(rl):0.00}"));
+            if (Worst("DRV", false) is { } drive) items.Add(string.Create(CultureInfo.InvariantCulture, $"max drive {WattsFromDbm(drive):0.0} W"));
+            if (Worst("ID", true) is { } amps) items.Add(string.Create(CultureInfo.InvariantCulture, $"max Id {amps:0.0} A"));
+            if (Worst("TEMP", true) is { } temp)
+                items.Add(string.Create(CultureInfo.InvariantCulture, $"max temp {Temperature.Chosen(Temperature.Celsius(temp, DeviceMeter(handle, "TEMP")?.Def.Unit ?? "degC")):0.0} {Temperature.Letter}"));
+            if (items.Count > 0) yield return $"{(device.Kind == "" ? "Amp" : device.Kind)} {string.Join(", ", items)}";
         }
     }
 
@@ -232,6 +351,7 @@ public class RadioMonitor
             Item("max FPGA temp", "FPGATEMP", "0.0", " " + Temperature.Letter, v => Temperature.Chosen(Celsius("FPGATEMP", v))),
             Item("max fan", "MAINFAN", "0", " RPM"),
             aurora ? "" : Item("min PA volts", "+13.8A", "0.00", " V"),
+            string.Join(", ", DeviceSummaries()),
             $"ATU {_atu.GetValueOrDefault("status", "n/a")}" }.Where(item => item != ""));
     }
 
@@ -375,6 +495,7 @@ public class RadioMonitor
                 r.Count++; r.Seen = true;
                 _rec.Sample(def, raw, value);
                 TrackTx(def.Name, value);
+                if (def.Source == "AMP") TrackDevice(def, value);
                 if (def.Name == "FWDPWR") power = true;
                 if (def.Name == "FWDPWR") _peakForward = Math.Max(_peakForward ?? value, value);
                 if (def.Name == "REFPWR") _peakReflected = Math.Max(_peakReflected ?? value, value);

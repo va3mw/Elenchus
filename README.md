@@ -22,6 +22,9 @@ during and after a problem.
 - **Graphs:** a pop-out window, with a red line at each fault labelled with its log number, plots forward and reflected power, fan speed, FPGA and PA
   temperature over the last 5, 15 or 60 minutes, with transmit periods shaded
 - **Tuner status:** ATU state is logged at connect and on every change
+- **PGXL and TGXL:** when the radio reports a Power Genius XL or Tuner Genius XL, a second row of
+  tiles shows the PGXL power, SWR, drive, drain current and temperature, and the TGXL power and SWR.
+  Their peaks are added to the transmit log entries
 - **Fault log:** radio messages, interlock faults, high SWR and PA status changes, each numbered
 - **Transmit health:** every transmission is logged with its antenna, source, duration, peak power,
   maximum SWR, temperatures and fan speed, and minimum PA volts (not shown on Aurora, where it is not a valid reading)
@@ -223,11 +226,26 @@ first, with addresses, serial numbers, callsign and names removed where it recog
 You can edit it. It becomes a public GitHub issue only when you submit it, and you need a
 GitHub account. Elenchus sends nothing by itself.
 
+## PGXL and TGXL readings
+
+Elenchus reads them from the meters the radio relays, so it needs no connection to the amplifier
+or tuner. The PGXL sends forward power, return loss (shown as SWR), drive, drain current and PA
+temperature. The TGXL sends forward power and return loss. Power at the meter's lowest level is
+shown as 0 W. The PGXL's own extra readings (such as supply voltages and the second heatsink)
+are only available on a direct connection to it, which Elenchus does not make.
+
+**Reference:** how the radio relays these meters was learned from the
+[AetherSDR](https://github.com/aethersdr/AetherSDR) project (GPL v3), in particular its
+[PGXL telemetry source notes](https://github.com/aethersdr/AetherSDR/blob/main/docs/pgxl-telemetry-source-evidence.md)
+and its meter handling. Elenchus's code is written separately and uses none of theirs. Thank you
+to the AetherSDR authors.
+
 ## Known limits
 
 - The meaning of the individual PA fault status (`PASTAT`) bits is not known yet.
 - Normal ranges for voltage, temperature and fan speed are not judged.
 - Meters differ between radio models, and some tiles may show `n/a`.
+- The PGXL and TGXL tiles have been checked with simulated meters only, not yet on real hardware.
 - SmartLink is not supported. Use your LAN or a VPN.
 
 ## Author
