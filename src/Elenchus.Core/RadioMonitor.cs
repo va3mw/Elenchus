@@ -22,6 +22,7 @@ public class RadioMonitor
     bool _txSinceTick;
     double? _peakForward, _peakReflected;   // dBm, since the last history point
     long _micClipAt;                        // Environment.TickCount64 of the last mic peak above 0 dBFS
+    bool _micOverInTx;                      // the mic peak went over 0 dBFS during this transmission
     readonly Dictionary<string, string> _atu = new();
     string _atuLogged = "";
     readonly Dictionary<string, Dictionary<string, string>> _slices = new();
@@ -265,6 +266,7 @@ public class RadioMonitor
             _txSource = kv.GetValueOrDefault("source", "");
             _txStarted = Environment.TickCount64;
             _txWorst.Clear();
+            _micOverInTx = false;
             string client = kv.GetValueOrDefault("tx_client_handle", "");
             string antennaUsed = _txUsedAntenna = TxAntenna(client);
             _txUsedMode = TxMode(client);
@@ -318,13 +320,26 @@ public class RadioMonitor
         if (result.Forward != null) _rec.Event("alarm", result.Forward, capture: true);
         if (result.Reflected != null) _rec.Event("alarm", result.Reflected, capture: true);
         string marks = (result.Forward != null ? "F" : "") + (result.Reflected != null ? "R" : "");
-        if (marks != "") _alarmSinceTick = marks;
+        if (marks != "") _alarmSinceTick += marks;
+    }
+
+    /// The mic peak is over 0 dBFS, so the audio is clipping. Each episode (readings over 0 more than
+    /// five seconds apart) is an alarm entry that saves the 30 seconds either side, and a flag on the graph.
+    void MicOverdrive(double peak)
+    {
+        long now = Environment.TickCount64;
+        if (_micClipAt == 0 || now - _micClipAt > 5000)
+            _rec.Event("alarm", string.Create(CultureInfo.InvariantCulture,
+                $"Mic overdrive: mic peak {peak:+0.0;-0.0} dBFS, over 0 dBFS, so the microphone audio is clipping. Lower the mic gain"), capture: true);
+        _micClipAt = now;
+        if (_onAir) _micOverInTx = true;
+        if (!_alarmSinceTick.Contains('M')) _alarmSinceTick += "M";
     }
 
     /// Records the worst value of each health meter seen during a transmission.
     void TrackTx(string name, double value)
     {
-        if (!_onAir || name is not ("FWDPWR" or "SWR" or "PATEMP" or "FPGATEMP" or "MAINFAN" or "+13.8A")) return;
+        if (!_onAir || name is not ("FWDPWR" or "SWR" or "PATEMP" or "FPGATEMP" or "MAINFAN" or "+13.8A" or "MICPEAK")) return;
         if (!_txWorst.TryGetValue(name, out var worst)) _txWorst[name] = value;
         else _txWorst[name] = name == "+13.8A" ? Math.Min(worst, value) : Math.Max(worst, value);
     }
@@ -351,6 +366,7 @@ public class RadioMonitor
             Item("max PA temp", "PATEMP", "0.0", " " + Temperature.Letter, v => Temperature.Chosen(Celsius("PATEMP", v))),
             Item("max FPGA temp", "FPGATEMP", "0.0", " " + Temperature.Letter, v => Temperature.Chosen(Celsius("FPGATEMP", v))),
             Item("max fan", "MAINFAN", "0", " RPM"),
+            Item("max mic peak", "MICPEAK", "0.0", " dBFS") + (_micOverInTx ? " (MIC OVERDRIVE)" : ""),
             aurora ? "" : Item("min PA volts", "+13.8A", "0.00", " V"),
             string.Join(", ", DeviceSummaries()),
             $"ATU {_atu.GetValueOrDefault("status", "n/a")}" }.Where(item => item != ""));
@@ -497,7 +513,7 @@ public class RadioMonitor
                 _rec.Sample(def, raw, value);
                 TrackTx(def.Name, value);
                 if (def.Source == "AMP") TrackDevice(def, value);
-                if (def.Name == "MICPEAK" && value > 0) _micClipAt = Environment.TickCount64;
+                if (def.Name == "MICPEAK" && value > 0) MicOverdrive(value);
                 if (def.Name == "FWDPWR") power = true;
                 if (def.Name == "FWDPWR") _peakForward = Math.Max(_peakForward ?? value, value);
                 if (def.Name == "REFPWR") _peakReflected = Math.Max(_peakReflected ?? value, value);
