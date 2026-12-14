@@ -20,8 +20,8 @@ during and after a problem.
 - **Live readings:** TX state, SWR, forward power, PA and FPGA temperature, supply voltages
   and fan RPM, plus a meter list with minimum and maximum values
 - **Mic peak tile:** the last tile in the top row shows the microphone peak (dBFS) and flashes red for two seconds when it goes over 0 dBFS (clipping). Each overdrive is also logged as a red alarm entry that saves the 30 seconds either side, flagged on the Mic peak graph, and the transmit summary shows the max mic peak with MIC OVERDRIVE
-- **Graphs:** a pop-out window, with a red line at each fault labelled with its log number, has two pages: power, mic level, mic peak and PA temperature,
-  then fan speed and FPGA temperature, over the last 5, 15 or 60 minutes, with transmit periods shaded
+- **Graphs:** a pop-out window, with a red line at each fault labelled with its log number, has two colour tabs: power and mic (forward and reflected power, mic level, mic peak),
+  then fan speed with FPGA and PA temperature, over the last 5, 15 or 60 minutes, with transmit periods shaded
 - **Tuner status:** ATU state is logged at connect and on every change
 - **PGXL and TGXL:** when the radio reports a Power Genius XL or Tuner Genius XL, a second row of
   tiles shows the PGXL power, SWR, drive, drain current and temperature, and the TGXL power and SWR.
@@ -70,7 +70,7 @@ the connection. It never keys the transmitter or changes a setting.
 | Help menu | About | Version and author |
 | Main window | Find radios | Searches your network for radios |
 | Main window | Mark | Adds a marker to the log and saves the data around it |
-| Main window | Graphs | Opens the graphs (power, mic and PA temperature; fan and FPGA temperature) |
+| Main window | Graphs | Opens the graphs (power and mic; fan and temperatures) |
 
 ## Getting it
 
