@@ -8,7 +8,8 @@ sealed class GraphForm : Form
 {
     sealed class Plot : Control
     {
-        public Plot() { DoubleBuffered = true; ResizeRedraw = true; Dock = DockStyle.Fill; BackColor = Color.White; }
+        public Trace[] Traces { get; }
+        public Plot(Trace[] traces) { Traces = traces; DoubleBuffered = true; ResizeRedraw = true; Dock = DockStyle.Fill; BackColor = Color.White; }
     }
 
     /// Alarm is the letter that marks this graph in HistoryPoint.Alarm.
@@ -16,38 +17,54 @@ sealed class GraphForm : Form
 
     const string Degrees = "degrees";   // shown in whichever temperature unit is chosen
 
-    static readonly Trace[] Traces =
+    /// Page 1: power, microphone level and PA temperature.
+    static readonly Trace[] PowerTraces =
     [
         new("Forward power", "W", 10, Palette.Green, p => p.Forward, 'F'),
         new("Reflected power", "W", 1, Palette.Amber, p => p.Reflected, 'R'),
-        new("Main fan", "RPM", 200, Palette.Blue, p => p.Fan),
-        new("FPGA temp", Degrees, 10, Palette.Purple, p => p.Fpga),
+        new("Mic level", "dBFS", 20, Palette.Blue, p => p.Mic),
+        new("Mic peak", "dBFS", 20, Palette.Purple, p => p.MicPeak),
         new("PA temp", Degrees, 10, Palette.Red, p => p.Pa),
     ];
 
-    readonly Plot _plot = new();
+    /// Page 2: fan speed and FPGA temperature.
+    static readonly Trace[] FanTraces =
+    [
+        new("Main fan", "RPM", 200, Palette.Blue, p => p.Fan),
+        new("FPGA temp", Degrees, 10, Palette.Purple, p => p.Fpga),
+    ];
+
+    readonly Plot[] _plots = [new(PowerTraces), new(FanTraces)];
+    readonly TabControl _pages = new() { Dock = DockStyle.Fill };
     readonly ComboBox _span = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 120 };
     List<HistoryPoint> _points = [];
     List<FaultMark> _faults = [];
 
     public GraphForm()
     {
-        Text = "Elenchus: power, fan and temperature graphs";
+        Text = "Elenchus: graphs";
         ClientSize = new Size(760, Math.Min(900, Screen.PrimaryScreen?.WorkingArea.Height - 60 ?? 900));
         MinimumSize = new Size(460, 560);
         StartPosition = FormStartPosition.CenterScreen;
 
         _span.Items.AddRange(["5 minutes", "15 minutes", "60 minutes"]);
         _span.SelectedIndex = 0;
-        _span.SelectedIndexChanged += (_, _) => _plot.Invalidate();
+        _span.SelectedIndexChanged += (_, _) => InvalidatePlots();
 
         var bar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(4) };
         bar.Controls.Add(new Label { Text = "Show last:", AutoSize = true, Margin = new Padding(3, 8, 3, 0) });
         bar.Controls.Add(_span);
         bar.Controls.Add(new Label { Text = "Shaded = transmitting     Red line with a # number = fault (log entry)     Red flag = power alarm", AutoSize = true, Margin = new Padding(16, 8, 3, 0) });
 
-        _plot.Paint += Draw;
-        Controls.Add(_plot);
+        string[] names = ["Power, mic and PA temp", "Fan and FPGA temp"];
+        for (int i = 0; i < _plots.Length; i++)
+        {
+            _plots[i].Paint += Draw;
+            var page = new TabPage(names[i]) { Padding = new Padding(0) };
+            page.Controls.Add(_plots[i]);
+            _pages.TabPages.Add(page);
+        }
+        Controls.Add(_pages);
         Controls.Add(bar);
     }
 
@@ -55,16 +72,19 @@ sealed class GraphForm : Form
     {
         _points = points;
         _faults = faults;
-        _plot.Invalidate();
+        InvalidatePlots();
     }
+
+    void InvalidatePlots() { foreach (var plot in _plots) plot.Invalidate(); }
 
     void Draw(object? sender, PaintEventArgs e)
     {
+        var plot = (Plot)sender!;
         var g = e.Graphics;
         g.SmoothingMode = SmoothingMode.AntiAlias;
         if (_points.Count == 0)
         {
-            TextRenderer.DrawText(g, "No data yet. Connect to a radio.", Font, _plot.ClientRectangle, Palette.Grey,
+            TextRenderer.DrawText(g, "No data yet. Connect to a radio.", Font, plot.ClientRectangle, Palette.Grey,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
             return;
         }
@@ -74,17 +94,17 @@ sealed class GraphForm : Form
         var start = end - span;
         var shown = _points.Where(p => p.Time >= start).ToList();
 
-        float height = _plot.ClientSize.Height / (float)Traces.Length;
-        for (int i = 0; i < Traces.Length; i++)
-            DrawTrace(g, Traces[i], shown, start, span, i * height, height);
-        DrawFaults(g, start, span);
+        float height = plot.ClientSize.Height / (float)plot.Traces.Length;
+        for (int i = 0; i < plot.Traces.Length; i++)
+            DrawTrace(g, plot, plot.Traces[i], shown, start, span, i * height, height);
+        DrawFaults(g, plot, start, span);
     }
 
     /// A red line down all the graphs at each fault, labelled with its log entry number.
     /// Faults that land close together share one line and one label.
-    void DrawFaults(Graphics g, DateTime start, TimeSpan span)
+    void DrawFaults(Graphics g, Plot plot, DateTime start, TimeSpan span)
     {
-        float left = 62, width = Math.Max(10, _plot.ClientSize.Width - 76);
+        float left = 62, width = Math.Max(10, plot.ClientSize.Width - 76);
         float X(DateTime t) => left + (float)((t - start).TotalSeconds / span.TotalSeconds) * width;
 
         var groups = new List<(float X, List<long> Numbers)>();
@@ -100,18 +120,18 @@ sealed class GraphForm : Form
         using var bold = new Font(Font, FontStyle.Bold);
         foreach (var (x, numbers) in groups)
         {
-            g.DrawLine(line, x, 0, x, _plot.ClientSize.Height);
+            g.DrawLine(line, x, 0, x, plot.ClientSize.Height);
             string label = numbers.Count <= 3 ? string.Join(" ", numbers.Select(n => "#" + n)) : $"#{numbers[0]} +{numbers.Count - 1}";
             var size = g.MeasureString(label, bold);
-            float boxLeft = Math.Min(x + 3, _plot.ClientSize.Width - size.Width - 2);
+            float boxLeft = Math.Min(x + 3, plot.ClientSize.Width - size.Width - 2);
             g.FillRectangle(fill, boxLeft, 1, size.Width, size.Height);
             g.DrawString(label, bold, Brushes.White, boxLeft, 1);
         }
     }
 
-    void DrawTrace(Graphics g, Trace trace, List<HistoryPoint> points, DateTime start, TimeSpan span, float top, float height)
+    void DrawTrace(Graphics g, Plot plot, Trace trace, List<HistoryPoint> points, DateTime start, TimeSpan span, float top, float height)
     {
-        var area = new RectangleF(62, top + 24, Math.Max(10, _plot.ClientSize.Width - 76), Math.Max(10, height - 44));
+        var area = new RectangleF(62, top + 24, Math.Max(10, plot.ClientSize.Width - 76), Math.Max(10, height - 44));
         bool temperature = trace.Unit == Degrees;
         double? Value(HistoryPoint p) => trace.Value(p) is { } v ? temperature ? Temperature.Chosen(v) : v : null;
         var values = points.Select(Value).OfType<double>().ToList();
