@@ -282,7 +282,7 @@ to the AetherSDR authors.
 - Only the low eight PA fault status (`PASTAT`) bits have known meanings. Any other bit shows as unknown.
 - Normal ranges for voltage, temperature and fan speed are not judged.
 - Meters differ between radio models, and some tiles may show `n/a`.
-- The Mic peak tile and the mic graphs use the radio's MIC and MICPEAK meters (dBFS). Their definitions match real radio traffic, but live readings have not been checked on hardware yet.
+- The Mic peak tile, the mic overdrive alarm and the mic graphs use the radio's MIC and MICPEAK meters (dBFS). The tile and the overdrive alarm have been seen working on a real radio; the mic graph pages have not been checked on hardware yet.
 - The PGXL and TGXL tiles have been checked with simulated meters only, not yet on real hardware.
 - SmartLink is not supported. Use your LAN or a VPN.
 
