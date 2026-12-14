@@ -48,6 +48,7 @@ footer{padding:0 20px 40px;color:#59627a;font-size:.9rem}
 <a href="#firewall">Firewall</a>
 <a href="#logs">Log files</a>
 <a href="#codes">New codes</a>
+<a href="#pgxl">PGXL and TGXL</a>
 <a href="#limits">Limits</a>
 </div></nav>
 <main>
@@ -77,6 +78,7 @@ Leave it running next to SmartSDR and it records what the radio reported before,
 <li><strong>Live readings:</strong> TX state, SWR, forward power, PA and FPGA temperature, supply voltages and fan RPM, plus a meter list with minimum and maximum values.</li>
 <li><strong>Graphs:</strong> forward and reflected power, fan speed, FPGA and PA temperature over 5, 15 or 60 minutes, with transmit periods shaded. A red line runs through all the graphs at each fault, labelled with its log entry number.</li>
 <li><strong>Tuner status:</strong> ATU state is logged at connect and on every change.</li>
+<li><strong>PGXL and TGXL:</strong> when the radio reports a Power Genius XL or Tuner Genius XL, a second row of tiles shows the PGXL power, SWR, drive, drain current and temperature, and the TGXL power and SWR. Their peaks are added to the transmit log entries.</li>
 <li><strong>Fault log:</strong> radio messages, interlock faults, high SWR and PA status changes, each numbered.</li>
 <li><strong>Transmit health:</strong> every transmission is logged with antenna, frequency, mode, source, duration, peak power, maximum SWR, temperatures, fan speed and minimum PA volts (not shown on Aurora, where it is not a valid reading).</li>
 <li><strong>Catches the unknown:</strong> codes and interlock reasons it has never seen are flagged and kept.</li>
@@ -186,6 +188,12 @@ Transmit ended, source TUNE, 14.100000 MHz, mode USB, 4.2 s: peak power 25.1 W, 
 <p>When the radio sends something Elenchus does not know, the <strong>Report new codes</strong> button shows a count. It shows you the text first, with addresses, serial numbers, callsign and names removed where it recognises them, and you can edit it. It becomes a public GitHub issue only when you submit it, and you need a GitHub account. Elenchus sends nothing by itself.</p>
 </section>
 
+<section id="pgxl">
+<h2>PGXL and TGXL readings</h2>
+<p>Elenchus reads them from the meters the radio relays, so it needs no connection to the amplifier or tuner. The PGXL sends forward power, return loss (shown as SWR), drive, drain current and PA temperature. The TGXL sends forward power and return loss. Power at the meter's lowest level is shown as 0 W. The PGXL's own extra readings, such as supply voltages and the second heatsink, are only available on a direct connection to it, which Elenchus does not make.</p>
+<p><strong>Reference:</strong> how the radio relays these meters was learned from the <a href="https://github.com/aethersdr/AetherSDR">AetherSDR</a> project (GPL v3), in particular its <a href="https://github.com/aethersdr/AetherSDR/blob/main/docs/pgxl-telemetry-source-evidence.md">PGXL telemetry source notes</a> and its meter handling. Elenchus's code is written separately and uses none of theirs. Thank you to the AetherSDR authors.</p>
+</section>
+
 <section id="limits">
 <h2>Known limits</h2>
 <ul>
@@ -194,6 +202,7 @@ Transmit ended, source TUNE, 14.100000 MHz, mode USB, 4.2 s: peak power 25.1 W, 
 <li>Meters differ between radio models, and some tiles may show <code>n/a</code>.</li>
 <li>SmartLink is not supported. Use your LAN or a VPN.</li>
 <li>The Power test has been run on a FLEX-6600, but not yet on a 500 W Aurora.</li>
+<li>The PGXL and TGXL tiles have been checked with simulated meters only, not yet on real hardware.</li>
 </ul>
 </section>
 

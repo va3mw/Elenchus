@@ -3,6 +3,13 @@
 Version numbers are MAJOR.MINOR.PATCH. While MAJOR is 0 the program is still changing:
 MINOR goes up for new features and PATCH for fixes only.
 
+## 0.19.0 (2026-12-14)
+
+- Power Genius XL and Tuner Genius XL readings from the radio's relayed meters: a second row of
+  tiles (PGXL power, SWR, drive, drain current and temperature; TGXL power and SWR), and
+  their peaks in the transmit log entries. Thanks to the AetherSDR project for documenting
+  how the radio relays them, see the README for the reference
+
 ## 0.18.4 (2026-12-13)
 
 - The graphs show a red line at each fault, labelled with its log entry number
