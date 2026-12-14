@@ -21,6 +21,7 @@ public class RadioMonitor
     readonly Queue<HistoryPoint> _history = new();
     bool _txSinceTick;
     double? _peakForward, _peakReflected;   // dBm, since the last history point
+    long _micClipAt;                        // Environment.TickCount64 of the last mic peak above 0 dBFS
     readonly Dictionary<string, string> _atu = new();
     string _atuLogged = "";
     readonly Dictionary<string, Dictionary<string, string>> _slices = new();
@@ -496,6 +497,7 @@ public class RadioMonitor
                 _rec.Sample(def, raw, value);
                 TrackTx(def.Name, value);
                 if (def.Source == "AMP") TrackDevice(def, value);
+                if (def.Name == "MICPEAK" && value > 0) _micClipAt = Environment.TickCount64;
                 if (def.Name == "FWDPWR") power = true;
                 if (def.Name == "FWDPWR") _peakForward = Math.Max(_peakForward ?? value, value);
                 if (def.Name == "REFPWR") _peakReflected = Math.Max(_peakReflected ?? value, value);
@@ -592,6 +594,9 @@ public class RadioMonitor
             }
         }
     }
+
+    /// True for two seconds after the mic peak went over 0 dBFS (the microphone audio is clipping).
+    public bool MicClipping { get { lock (_gate) return _micClipAt != 0 && Environment.TickCount64 - _micClipAt < 2000; } }
 
     public string TxState { get { lock (_gate) return _interlock; } }
 

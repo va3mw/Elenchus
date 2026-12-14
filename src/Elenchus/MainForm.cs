@@ -13,6 +13,7 @@ sealed partial class MainForm : Form
     readonly Tile _voltATile = new("Volts at PA");
     readonly Tile _voltBTile = new("Volts at CPU");
     readonly Tile _fanTile = new("Main fan");
+    readonly Tile _micTile = new("Mic peak");
     readonly double _swrAlarm = KnownCodes.Load().SwrAlarm;
     readonly Settings _settings = Settings.Load();
     readonly ComboBox _address = new() { Width = 320, DropDownStyle = ComboBoxStyle.DropDown };
@@ -67,6 +68,7 @@ sealed partial class MainForm : Form
         ClientSize = new Size(1040, 780);
         MinimumSize = new Size(900, 620);
         StartPosition = FormStartPosition.CenterScreen;
+        try { Icon = Icon.ExtractAssociatedIcon(Environment.ProcessPath ?? Application.ExecutablePath); } catch { /* keep the default icon */ }
 
         var bar = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, Padding = new Padding(4) };
         var label = new Label { Text = "Radio IP address:", AutoSize = true, Margin = new Padding(3, 8, 3, 0) };
@@ -93,11 +95,11 @@ sealed partial class MainForm : Form
         Style(_mark, Palette.Purple);
         Style(_graphs, Palette.Blue);
 
-        var tiles = new TableLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, ColumnCount = 8, RowCount = 1 };
-        Tile[] all = [_txTile, _swrTile, _powerTile, _tempTile, _fpgaTile, _voltATile, _voltBTile, _fanTile];
+        var tiles = new TableLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, ColumnCount = 9, RowCount = 1 };
+        Tile[] all = [_txTile, _swrTile, _powerTile, _tempTile, _fpgaTile, _voltATile, _voltBTile, _fanTile, _micTile];
         for (int i = 0; i < all.Length; i++)
         {
-            tiles.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, i == 0 ? 16 : 12));
+            tiles.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, i == 0 ? 12 : 11));
             tiles.Controls.Add(all[i], i, 0);
         }
 
@@ -211,6 +213,13 @@ sealed partial class MainForm : Form
         else _voltATile.Set(Show(voltsA, "0.00", " V"), Live(voltsA, Palette.Blue));
         _voltBTile.Set(Show(voltsB, "0.00", " V"), Live(voltsB, Palette.Blue));
         _fanTile.Set(Show(fan, "0", " RPM"), Live(fan, Palette.Teal));
+
+        // The mic peak flashes red for two seconds after it goes over 0 dBFS (clipping).
+        double? micPeak = Read("MICPEAK");
+        bool clipping = _session?.Monitor.MicClipping == true;
+        bool flashOn = Environment.TickCount64 / 250 % 2 == 0;
+        _micTile.Set(Show(micPeak, "0.0", " dB"),
+            clipping ? (flashOn ? Palette.Red : Color.FromArgb(100, 0, 0)) : Live(micPeak, Palette.Blue));
         ShowExternal(_session?.Monitor.External() ?? []);
     }
 
