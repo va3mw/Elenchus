@@ -19,6 +19,7 @@ during and after a problem.
 
 - **Live readings:** TX state, SWR, forward power, PA and FPGA temperature, supply voltages
   and fan RPM, plus a meter list with minimum and maximum values
+- **Mic peak tile:** the last tile in the top row shows the microphone peak (dBFS) and flashes red for two seconds when it goes over 0 dBFS (clipping)
 - **Graphs:** a pop-out window, with a red line at each fault labelled with its log number, has two pages: power, mic level, mic peak and PA temperature,
   then fan speed and FPGA temperature, over the last 5, 15 or 60 minutes, with transmit periods shaded
 - **Tuner status:** ATU state is logged at connect and on every change
@@ -281,6 +282,7 @@ to the AetherSDR authors.
 - Only the low eight PA fault status (`PASTAT`) bits have known meanings. Any other bit shows as unknown.
 - Normal ranges for voltage, temperature and fan speed are not judged.
 - Meters differ between radio models, and some tiles may show `n/a`.
+- The Mic peak tile and the mic graphs use the radio's MIC and MICPEAK meters (dBFS). Their definitions match real radio traffic, but live readings have not been checked on hardware yet.
 - The PGXL and TGXL tiles have been checked with simulated meters only, not yet on real hardware.
 - SmartLink is not supported. Use your LAN or a VPN.
 
