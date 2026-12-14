@@ -198,14 +198,14 @@ Transmit ended, source TUNE, 14.100000 MHz, mode USB, 4.2 s: peak power 25.1 W, 
 <tr><td>1</td><td>0x02</td><td>Load resistance</td></tr>
 <tr><td>2</td><td>0x04</td><td>SWR</td></tr>
 <tr><td>3</td><td>0x08</td><td>Temperature</td></tr>
-<tr><td>4</td><td>0x10</td><td>Modulator</td></tr>
+<tr><td>4</td><td>0x10</td><td>PA</td></tr>
 <tr><td>5</td><td>0x20</td><td>Return loss</td></tr>
 <tr><td>6</td><td>0x40</td><td>Load R</td></tr>
 <tr><td>7</td><td>0x80</td><td>QSK timeout</td></tr>
 </table>
 <p>A bit outside these is logged as not yet known, and can be sent with <strong>Report new codes</strong>.</p>
 <h3>Overcurrent (0x01)</h3>
-<p>Background from Tony at FlexRadio, shared by him on the FlexRadio Community in December 2026:</p>
+<p>Background on this fault:</p>
 <ul>
 <li>The Overcurrent fault is the last line of defense for the PA, and the oldest fault of all.</li>
 <li>It is a <strong>hardware fault</strong>: no software is involved in detecting it or acting on it. It is the only hardware fault that cannot be inhibited.</li>
