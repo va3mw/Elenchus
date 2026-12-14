@@ -5,7 +5,7 @@ namespace Elenchus.App;
 
 sealed partial class MainForm : Form
 {
-    readonly Tile _txTile = new("TX state", 10);
+    readonly Tile _txTile = new("TX state", 9);
     readonly Tile _swrTile = new("SWR");
     readonly Tile _powerTile = new("Forward power");
     readonly Tile _tempTile = new("PA temp");
@@ -99,7 +99,7 @@ sealed partial class MainForm : Form
         Tile[] all = [_txTile, _swrTile, _powerTile, _tempTile, _fpgaTile, _voltATile, _voltBTile, _fanTile, _micTile];
         for (int i = 0; i < all.Length; i++)
         {
-            tiles.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, i == 0 ? 12 : 11));
+            tiles.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, i == 0 ? 14 : 10.75f));
             tiles.Controls.Add(all[i], i, 0);
         }
 

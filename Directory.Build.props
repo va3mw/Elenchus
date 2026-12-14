@@ -1,7 +1,7 @@
 <Project>
   <!-- The one place the version number lives. See CHANGELOG.md. -->
   <PropertyGroup>
-    <Version>0.20.1</Version>
+    <Version>0.20.2</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
 </Project>

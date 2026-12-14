@@ -3,6 +3,10 @@
 Version numbers are MAJOR.MINOR.PATCH. While MAJOR is 0 the program is still changing:
 MINOR goes up for new features and PATCH for fixes only.
 
+## 0.20.2 (2026-12-14)
+
+- The TX state tile is wider and its text smaller, so TRANSMITTING fits on one line
+
 ## 0.20.1 (2026-12-14)
 
 - Graphs: PA temperature moved to the second tab, with fan speed and FPGA temperature. The tabs are bigger and coloured so they are easy to see
