@@ -237,7 +237,7 @@ Elenchus logs them by name:
 | 1 | 0x02 | Load resistance |
 | 2 | 0x04 | SWR |
 | 3 | 0x08 | Temperature |
-| 4 | 0x10 | GAN |
+| 4 | 0x10 | PA |
 | 5 | 0x20 | Return loss |
 | 6 | 0x40 | Load R |
 | 7 | 0x80 | QSK timeout |
@@ -246,7 +246,7 @@ A bit outside these is logged as not yet known, and can be sent with **Report ne
 
 ### Overcurrent (0x01)
 
-Background from Tony at FlexRadio, shared by him on the FlexRadio Community in December 2026:
+Background on this fault:
 
 - The Overcurrent fault is the last line of defense for the PA, and the oldest fault of all.
 - It is a **hardware fault**: no software is involved in detecting it or acting on it. It is the

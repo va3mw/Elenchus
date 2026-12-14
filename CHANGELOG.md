@@ -6,8 +6,8 @@ MINOR goes up for new features and PATCH for fixes only.
 ## 0.19.1 (2026-12-14)
 
 - The PA fault status bits are now named: Overcurrent (a hardware fault), load resistance, SWR,
-  temperature, GAN, return loss, load R and QSK timeout. Any other bit still shows as unknown
-  and can be reported. Meanings from FlexRadio engineering, see the README
+  temperature, PA, return loss, load R and QSK timeout. Any other bit still shows as unknown
+  and can be reported. See the README
 
 ## 0.19.0 (2026-12-14)
 
