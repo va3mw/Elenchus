@@ -560,7 +560,7 @@ public class RadioMonitor
     public void Note(string text) { lock (_gate) _rec.Event("info", text, capture: false); }
     public void Sent(string line) { lock (_gate) _rec.Traffic(">", line); }
 
-    /// The last hour of power, fan and temperature (Celsius) readings, one per second.
+    /// The last hour of power, mic level, fan and temperature (Celsius) readings, one per second.
     public List<HistoryPoint> History() { lock (_gate) return _history.ToList(); }
 
     void Remember()
@@ -568,11 +568,12 @@ public class RadioMonitor
         // Power is the peak within the second, so that short transmissions still show.
         static double? Watts(double? dbm) => dbm is not { } d ? null : d <= 0 ? 0 : Math.Pow(10, (d - 30) / 10);
         var point = new HistoryPoint(DateTime.Now, Latest("MAINFAN"), LatestCelsius("FPGATEMP"), LatestCelsius("PATEMP"),
-            Watts(_peakForward ?? Latest("FWDPWR")), Watts(_peakReflected ?? Latest("REFPWR")), _onAir || _txSinceTick, _alarmSinceTick);
+            Watts(_peakForward ?? Latest("FWDPWR")), Watts(_peakReflected ?? Latest("REFPWR")), _onAir || _txSinceTick, _alarmSinceTick,
+            Latest("MIC"), Latest("MICPEAK"));
         _alarmSinceTick = "";
         _txSinceTick = false;
         _peakForward = _peakReflected = null;
-        if (point is { Fan: null, Fpga: null, Pa: null, Forward: null, Reflected: null }) return;
+        if (point is { Fan: null, Fpga: null, Pa: null, Forward: null, Reflected: null, Mic: null, MicPeak: null }) return;
         _history.Enqueue(point);
         while (_history.Count > 3600) _history.Dequeue();
     }
@@ -615,7 +616,8 @@ public class RadioMonitor
     }
 }
 
-public record HistoryPoint(DateTime Time, double? Fan, double? Fpga, double? Pa, double? Forward, double? Reflected, bool Tx, string Alarm = "");
+public record HistoryPoint(DateTime Time, double? Fan, double? Fpga, double? Pa, double? Forward, double? Reflected, bool Tx, string Alarm = "",
+    double? Mic = null, double? MicPeak = null);
 
 public record MeterRow(int Id, string Name, string Source, string Num, string Unit, string Description,
     double? Value, double? Min, double? Max)

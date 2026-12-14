@@ -3,6 +3,11 @@
 Version numbers are MAJOR.MINOR.PATCH. While MAJOR is 0 the program is still changing:
 MINOR goes up for new features and PATCH for fixes only.
 
+## 0.20.0 (2026-12-14)
+
+- Graphs now show the microphone level (MIC) and mic peak (MICPEAK) in dBFS
+- The graph window has two pages: power, mic and PA temperature, then fan speed and FPGA temperature
+
 ## 0.19.1 (2026-12-14)
 
 - The PA fault status bits are now named: Overcurrent (a hardware fault), load resistance, SWR,
