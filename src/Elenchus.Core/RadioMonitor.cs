@@ -524,7 +524,7 @@ public class RadioMonitor
         (0x02, "Load resistance fault"),
         (0x04, "SWR fault"),
         (0x08, "Temperature fault"),
-        (0x10, "PA fault"),
+        (0x10, "Modulator fault"),
         (0x20, "Return loss fault"),
         (0x40, "Load R fault"),
         (0x80, "QSK timeout")

@@ -237,7 +237,7 @@ Elenchus logs them by name:
 | 1 | 0x02 | Load resistance |
 | 2 | 0x04 | SWR |
 | 3 | 0x08 | Temperature |
-| 4 | 0x10 | PA |
+| 4 | 0x10 | Modulator |
 | 5 | 0x20 | Return loss |
 | 6 | 0x40 | Load R |
 | 7 | 0x80 | QSK timeout |
