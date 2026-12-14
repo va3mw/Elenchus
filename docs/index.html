@@ -48,6 +48,7 @@ footer{padding:0 20px 40px;color:#59627a;font-size:.9rem}
 <a href="#firewall">Firewall</a>
 <a href="#logs">Log files</a>
 <a href="#codes">New codes</a>
+<a href="#overcurrent">Overcurrent</a>
 <a href="#pgxl">PGXL and TGXL</a>
 <a href="#limits">Limits</a>
 </div></nav>
@@ -188,6 +189,19 @@ Transmit ended, source TUNE, 14.100000 MHz, mode USB, 4.2 s: peak power 25.1 W, 
 <p>When the radio sends something Elenchus does not know, the <strong>Report new codes</strong> button shows a count. It shows you the text first, with addresses, serial numbers, callsign and names removed where it recognises them, and you can edit it. It becomes a public GitHub issue only when you submit it, and you need a GitHub account. Elenchus sends nothing by itself.</p>
 </section>
 
+<section id="overcurrent">
+<h2>PA fault: Overcurrent (status bit 0x01)</h2>
+<p>When the radio sets PA fault status bit 0x01, Elenchus logs it as <strong>Overcurrent</strong>. Background from Tony at FlexRadio, shared by him on the FlexRadio Community in December 2026:</p>
+<ul>
+<li>The Overcurrent fault is the last line of defense for the PA, and the oldest fault of all.</li>
+<li>It is a <strong>hardware fault</strong>: no software is involved in detecting it or acting on it. It is the only hardware fault that cannot be inhibited.</li>
+<li>It detects the current the PA draws and shuts things down if it goes over a hardware limit. The limit was 10.6 A in alpha and very early production radios, and was raised to 12.5 A early in the production run to reduce false trips.</li>
+<li>It can be caused by antenna load problems, and also by hardware faults inside the radio.</li>
+<li>It acts in microseconds. Software faults are checked every millisecond, so a hardware fault can occur <strong>with no software fault to give more information</strong>. If more than one fault occurs, all of them are reported, so a bad antenna load could produce return loss or SWR, load resistance and Overcurrent faults from one event. If Overcurrent is the only one, there is nothing else to show.</li>
+<li>SWR foldback starts reducing power at 1.7:1 but does not cause a fault until 2.5:1, which is the limit for both the hardware and software SWR faults.</li>
+</ul>
+</section>
+
 <section id="pgxl">
 <h2>PGXL and TGXL readings</h2>
 <p>Elenchus reads them from the meters the radio relays, so it needs no connection to the amplifier or tuner. The PGXL sends forward power, return loss (shown as SWR), drive, drain current and PA temperature. The TGXL sends forward power and return loss. Power at the meter's lowest level is shown as 0 W. The PGXL's own extra readings, such as supply voltages and the second heatsink, are only available on a direct connection to it, which Elenchus does not make.</p>
@@ -197,7 +211,7 @@ Transmit ended, source TUNE, 14.100000 MHz, mode USB, 4.2 s: peak power 25.1 W, 
 <section id="limits">
 <h2>Known limits</h2>
 <ul>
-<li>The meaning of the individual PA fault status bits is not known yet.</li>
+<li>Only PA fault status bit 0x01 (Overcurrent) has a known meaning. Other bits show as unknown.</li>
 <li>Normal ranges for voltage, temperature and fan speed are not judged.</li>
 <li>Meters differ between radio models, and some tiles may show <code>n/a</code>.</li>
 <li>SmartLink is not supported. Use your LAN or a VPN.</li>

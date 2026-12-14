@@ -3,6 +3,11 @@
 Version numbers are MAJOR.MINOR.PATCH. While MAJOR is 0 the program is still changing:
 MINOR goes up for new features and PATCH for fixes only.
 
+## 0.19.1 (2026-12-14)
+
+- PA fault status bit 0x01 is now named: Overcurrent, a hardware fault. Other bits still show as
+  unknown and can be reported. Meaning from FlexRadio engineering, see the README
+
 ## 0.19.0 (2026-12-14)
 
 - Power Genius XL and Tuner Genius XL readings from the radio's relayed meters: a second row of

@@ -226,6 +226,25 @@ first, with addresses, serial numbers, callsign and names removed where it recog
 You can edit it. It becomes a public GitHub issue only when you submit it, and you need a
 GitHub account. Elenchus sends nothing by itself.
 
+## PA fault: Overcurrent (status bit 0x01)
+
+When the radio sets PA fault status bit 0x01, Elenchus logs it as **Overcurrent**. Background from
+Tony at FlexRadio, shared by him on the FlexRadio Community in December 2026:
+
+- The Overcurrent fault is the last line of defense for the PA, and the oldest fault of all.
+- It is a **hardware fault**: no software is involved in detecting it or acting on it. It is the
+  only hardware fault that cannot be inhibited.
+- It detects the current the PA draws and shuts things down if it goes over a hardware limit.
+  The limit was 10.6 A in alpha and very early production radios, and was raised to 12.5 A early
+  in the production run to reduce false trips.
+- It can be caused by antenna load problems, and also by hardware faults inside the radio.
+- It acts in microseconds. Software faults are checked every millisecond, so a hardware fault can
+  occur **with no software fault to give more information**. If more than one fault occurs, all of
+  them are reported, so a bad antenna load could produce return loss or SWR, load resistance and
+  Overcurrent faults from one event. If Overcurrent is the only one, there is nothing else to show.
+- SWR foldback starts reducing power at 1.7:1 but does not cause a fault until 2.5:1, which is
+  the limit for both the hardware and software SWR faults.
+
 ## PGXL and TGXL readings
 
 Elenchus reads them from the meters the radio relays, so it needs no connection to the amplifier
@@ -242,7 +261,7 @@ to the AetherSDR authors.
 
 ## Known limits
 
-- The meaning of the individual PA fault status (`PASTAT`) bits is not known yet.
+- Only PA fault status (`PASTAT`) bit 0x01 (Overcurrent) has a known meaning. Other bits show as unknown.
 - Normal ranges for voltage, temperature and fan speed are not judged.
 - Meters differ between radio models, and some tiles may show `n/a`.
 - The PGXL and TGXL tiles have been checked with simulated meters only, not yet on real hardware.
