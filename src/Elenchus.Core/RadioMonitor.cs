@@ -517,10 +517,17 @@ public class RadioMonitor
         }
     }
 
-    /// PA fault status bits whose meaning is known (from FlexRadio engineering).
+    /// PA fault status bits (a uint8, from FlexRadio engineering). Several can be set at once.
     static readonly (int Bit, string Meaning)[] PaBits =
     [
-        (0x01, "Overcurrent, a hardware fault: the PA current went over its hardware limit")
+        (0x01, "Overcurrent, a hardware fault: the PA current went over its hardware limit"),
+        (0x02, "Load resistance fault"),
+        (0x04, "SWR fault"),
+        (0x08, "Temperature fault"),
+        (0x10, "Modulator fault"),
+        (0x20, "Return loss fault"),
+        (0x40, "Load R fault"),
+        (0x80, "QSK timeout")
     ];
 
     void CheckPaStatus(short raw)
