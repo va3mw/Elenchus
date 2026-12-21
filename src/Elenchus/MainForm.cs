@@ -57,6 +57,12 @@ sealed partial class MainForm : Form
     readonly FlowLayoutPanel _external = new() { Dock = DockStyle.Fill, AutoSize = true, Visible = false, WrapContents = true, Margin = new Padding(0) };
     readonly Dictionary<string, Tile> _externalTiles = new();
     string _externalShape = "";
+    /// Row of internet and SmartLink flags, led by a verdict on whether they make sense together.
+    readonly Tile _internetTile = new("Internet flags", 10);
+    readonly Dictionary<string, Tile> _flagTiles = new[]
+        { "wan_connected", "enabled", "server_connected", "radio_authenticated", "server_failure", "server_retry_s" }
+        .ToDictionary(name => name, name => new Tile(name, 10));
+    readonly Label _internetText = new() { Dock = DockStyle.Fill, AutoSize = true, Margin = new Padding(6, 1, 3, 3), Text = " " };
     string _host = "";
     long _lastEvent;
     DateTime _connectedAt;
@@ -123,10 +129,19 @@ sealed partial class MainForm : Form
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layout.Controls.Add(header, 0, 0);
         layout.Controls.Add(bar, 0, 1);
-        var tileArea = new TableLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, ColumnCount = 1, RowCount = 2 };
+        var tileArea = new TableLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, ColumnCount = 1, RowCount = 4 };
         tileArea.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         tileArea.Controls.Add(tiles, 0, 0);
         tileArea.Controls.Add(_external, 0, 1);
+        var internet = new TableLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, ColumnCount = 7, RowCount = 1, Margin = new Padding(3, 0, 3, 0) };
+        Tile[] flagRow = [_internetTile, .. _flagTiles.Values];
+        for (int i = 0; i < flagRow.Length; i++)
+        {
+            internet.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, i == 4 ? 19 : 13.5f));
+            internet.Controls.Add(flagRow[i], i, 0);
+        }
+        tileArea.Controls.Add(internet, 0, 2);
+        tileArea.Controls.Add(_internetText, 0, 3);
         layout.Controls.Add(tileArea, 0, 2);
         layout.Controls.Add(_meters, 0, 3);
         layout.Controls.Add(_events, 0, 4);
@@ -221,6 +236,25 @@ sealed partial class MainForm : Form
         _micTile.Set(Show(micPeak, "0.0", " dB"),
             clipping ? (flashOn ? Palette.Red : Color.FromArgb(100, 0, 0)) : Live(micPeak, Palette.Blue));
         ShowExternal(_session?.Monitor.External() ?? []);
+    }
+
+    /// The internet and SmartLink flags: green is as expected, red is not, grey is not known.
+    void ShowInternet(InternetReport? report)
+    {
+        _internetTile.Set(report?.Verdict ?? "n/a", report?.Verdict switch
+        {
+            "OK" => Palette.Green,
+            "PARTIAL" => Palette.Amber,
+            "MISMATCH" or "OFFLINE" or "CHECK" => Palette.Red,
+            _ => Palette.Grey
+        });
+        string text = report?.Explanation ?? " ";
+        if (_internetText.Text != text) _internetText.Text = text;
+        foreach (var (name, tile) in _flagTiles)
+        {
+            var flag = report?.Flags.FirstOrDefault(f => f.Name == name);
+            tile.Set(flag?.Value ?? "n/a", flag?.Good switch { true => Palette.Green, false => Palette.Red, _ => Palette.Grey });
+        }
     }
 
     /// Tiles for the Power Genius XL (power, SWR, drive, drain current, temperature) and the
@@ -375,6 +409,7 @@ sealed partial class MainForm : Form
         _connect.Text = "Connect";
         _connect.BackColor = Palette.Green;
         ShowTiles([], "");
+        ShowInternet(null);
         _connect.Enabled = true;
         _mark.Enabled = false;
         _address.Enabled = true;
@@ -389,6 +424,7 @@ sealed partial class MainForm : Form
         var readings = Readings(session.Monitor);
         ShowMeters(readings);
         ShowTiles(readings, session.Monitor.TxState);
+        ShowInternet(session.Monitor.Internet());
 
         ShowEvents(session.Monitor);
         CountFindings();

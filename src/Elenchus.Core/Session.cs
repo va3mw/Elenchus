@@ -43,7 +43,8 @@ public sealed class Session : IAsyncDisposable, IRadioControl
         try { await tcp.ConnectAsync(host, port).WaitAsync(TimeSpan.FromSeconds(8)); }
         catch { tcp.Dispose(); throw; }
         var session = new Session(tcp, Path.Combine(logRoot, DateTime.Now.ToString("yyyyMMdd-HHmmss")), findings);
-        session._tasks = Task.WhenAll(Task.Run(session.ReadTcp), Task.Run(session.ReadUdp), Task.Run(session.Run));
+        session._tasks = Task.WhenAll(Task.Run(session.ReadTcp), Task.Run(session.ReadUdp), Task.Run(session.Run),
+            Task.Run(session.ReadDiscovery));
         return session;
     }
 
@@ -95,6 +96,32 @@ public sealed class Session : IAsyncDisposable, IRadioControl
                 Monitor.MeterPacket(payload);
         }
     });
+
+    /// Watches the discovery broadcasts for wan_connected. Optional: if the port cannot be opened
+    /// the session carries on without it.
+    async Task ReadDiscovery()
+    {
+        try
+        {
+            string radio = ((IPEndPoint)_tcp.Client.RemoteEndPoint!).Address.MapToIPv4().ToString();
+            using var socket = new UdpClient();
+            socket.Client.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, true);
+            socket.Client.Bind(new IPEndPoint(IPAddress.Any, 4992));
+            while (true)
+            {
+                var d = await socket.ReceiveAsync(_stop.Token);
+                if (Protocol.TryVita(d.Buffer, out var oui, out var cls, out var payload)
+                    && oui == Protocol.FlexOui && cls == Protocol.DiscoveryClass)
+                    Monitor.DiscoveryPacket(d.RemoteEndPoint.Address.MapToIPv4().ToString(), radio,
+                        Protocol.KeyValues(Encoding.UTF8.GetString(payload)));
+            }
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception e) when (e is SocketException or ObjectDisposedException)
+        {
+            Monitor.Note($"Not listening for discovery broadcasts, so wan_connected is not shown: {e.Message}");
+        }
+    }
 
     Task Run() => Guard("Command channel", async () =>
     {

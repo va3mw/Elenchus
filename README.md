@@ -23,6 +23,9 @@ during and after a problem.
 - **Graphs:** a pop-out window, with a red line at each fault labelled with its log number, has two colour tabs: power and mic (forward and reflected power, mic level, mic peak),
   then fan speed with FPGA and PA temperature, over the last 5, 15 or 60 minutes, with transmit periods shaded
 - **Tuner status:** ATU state is logged at connect and on every change
+- **Internet flags:** `wan_connected` from the discovery broadcast beside the radio's own SmartLink
+  status, with a verdict box that turns red when they are wrong or disagree. `wan_connected` shows
+  `not heard` when the radio is on another network. Changes are logged
 - **PGXL and TGXL:** when the radio reports a Power Genius XL or Tuner Genius XL, a second row of
   tiles shows the PGXL power, SWR, drive, drain current and temperature, and the TGXL power and SWR.
   Their peaks are added to the transmit log entries

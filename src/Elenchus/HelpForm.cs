@@ -75,6 +75,13 @@ sealed class HelpForm : Form
         Item("Key meters only", "Hides the less useful meters.");
         Item("Auto-scroll events", "Untick to hold your place while reading.");
 
+        Heading("Internet flags");
+        Paragraph("This row shows whether the radio says it can reach the internet and SmartLink. Green is as " +
+              "expected, red is not, and grey is not known. The first box compares them: MISMATCH means the " +
+              "discovery broadcast and the radio's own status disagree, OFFLINE means the radio is not " +
+              "connected to SmartLink, and PARTIAL means this PC does not hear the radio's broadcast, which is " +
+              "normal when it is on another network. Changes are logged.");
+
         Heading("The event list");
         Paragraph("Every entry is numbered. Each transmission shows its source and antenna, then a summary " +
               "with peak power, SWR, temperatures, fan speed, PA volts and tuner status. Hover over a " +

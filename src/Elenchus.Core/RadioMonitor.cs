@@ -43,6 +43,10 @@ public class RadioMonitor
     sealed class Device { public string Kind = "", Model = "", Serial = "", State = ""; }
     readonly Dictionary<uint, Device> _devices = new();
 
+    readonly InternetFlags _internet = new();
+    string _internetLogged = "", _internetPending = "";
+    int _internetSteady;
+
     public long MeterPackets { get; private set; }
 
     public RadioMonitor(KnownCodes known, Recorder rec, Findings? findings = null)
@@ -108,6 +112,7 @@ public class RadioMonitor
         if (status.StartsWith("meter ")) Meter(status[6..]);
         else if (status.StartsWith("interlock ")) Interlock(status);
         else if (status.StartsWith("atu ")) Atu(status);
+        else if (status.StartsWith("wan ")) _internet.Status(status);
         else if (status.StartsWith("amplifier ")) Amplifier(status);
         else if (status.StartsWith("slice ")) Slice(status);
         else if (status.StartsWith("client ")) Client(status);
@@ -490,6 +495,36 @@ public class RadioMonitor
         _rec.Event(severity, text, capture: severity != "info");
     }
 
+    /// A discovery broadcast from any radio. Kept only if it describes the one we are connected to:
+    /// by address, or by serial number when a VPN or a relay changes the address.
+    public void DiscoveryPacket(string sender, string radioAddress, IReadOnlyDictionary<string, string> packet)
+    {
+        lock (_gate)
+        {
+            string serial = _info.GetValueOrDefault("chassis_serial", "");
+            if (packet.GetValueOrDefault("ip") == radioAddress || (serial != "" && packet.GetValueOrDefault("serial") == serial))
+                _internet.Discovery(sender, packet, DateTime.UtcNow);
+        }
+    }
+
+    /// The internet and SmartLink flags, for the main window.
+    public InternetReport Internet() { lock (_gate) return _internet.Report(DateTime.UtcNow); }
+
+    /// Logs the flags at connect and on every change, once they have held for five seconds, so
+    /// that the start of a session and a brief reconnection do not fill the log.
+    void LogInternet()
+    {
+        var report = _internet.Report(DateTime.UtcNow);
+        if (report.Verdict == "WAITING") return;
+        // server_retry_s counts down, so it is shown in the window but not compared here.
+        string text = $"Internet flags {report.Verdict}: "
+            + string.Join(", ", report.Flags.Where(f => f.Name != "server_retry_s").Select(f => $"{f.Name}={f.Value}"));
+        if (text != _internetPending) { _internetPending = text; _internetSteady = 0; return; }
+        if (++_internetSteady < 5 || text == _internetLogged) return;
+        _internetLogged = text;
+        _rec.Event(report.Wrong ? "warning" : "info", $"{text}. {report.Explanation}", capture: false);
+    }
+
     static int Rank(string severity) => severity switch { "fatal" => 3, "error" => 2, "warning" => 1, _ => 0 };
 
     public void MeterPacket(ReadOnlySpan<byte> payload)
@@ -602,6 +637,7 @@ public class RadioMonitor
         lock (_gate)
         {
             Remember();
+            LogInternet();
             foreach (var (id, r) in _readings)
             {
                 if (r.Count == 0 || !_defs.TryGetValue(id, out var d)) continue;

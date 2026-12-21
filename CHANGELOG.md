@@ -3,6 +3,14 @@
 Version numbers are MAJOR.MINOR.PATCH. While MAJOR is 0 the program is still changing:
 MINOR goes up for new features and PATCH for fixes only.
 
+## 0.21.0 (2026-12-21)
+
+- New row of internet flags: `wan_connected` from the radio's discovery broadcast, and `enabled`,
+  `server_connected`, `radio_authenticated`, `server_failure` and `server_retry_s` from its `wan` status.
+  Each is green or red, and a verdict box says whether they make sense together, for example MISMATCH
+  when the broadcast says there is no internet but the radio is connected to SmartLink
+- The flags are logged at connect and when they change, as a warning if something looks wrong
+
 ## 0.20.2 (2026-12-14)
 
 - The TX state tile is wider and its text smaller, so TRANSMITTING fits on one line
