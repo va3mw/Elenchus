@@ -64,7 +64,7 @@ sealed class HelpForm : Form
 
         Heading("Installing it");
         Paragraph("Help, then Install on this computer, copies Elenchus to your Windows account and adds a " +
-              "desktop shortcut and a Flex Radio folder in the Start menu. No administrator rights are needed. " +
+              "desktop shortcut and a VA3MW Tools folder in the Start menu. No administrator rights are needed. " +
               "To remove it, use Help, the Start menu's Uninstall Elenchus, or Windows' list of installed apps.");
 
         Heading("Main window");

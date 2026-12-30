@@ -3,6 +3,11 @@
 Version numbers are MAJOR.MINOR.PATCH. While MAJOR is 0 the program is still changing:
 MINOR goes up for new features and PATCH for fixes only.
 
+## 0.22.0 (2026-12-30)
+
+- The Start menu folder is now **VA3MW Tools**, shared with my other programs, instead of Flex Radio.
+  An installed copy moves its shortcuts by itself after the update
+
 ## 0.21.0 (2026-12-21)
 
 - New row of internet flags: `wan_connected` from the radio's discovery broadcast, and `enabled`,

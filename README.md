@@ -83,7 +83,7 @@ the connection. It never keys the transmitter or changes a setting.
 
 **Installing (optional):** open **Help**, then **Install on this computer**. Elenchus is
 copied to `%LOCALAPPDATA%\Programs\Elenchus`, with a shortcut on the desktop and a
-**Flex Radio** folder in the Start menu. No administrator rights are needed. The firewall
+**VA3MW Tools** folder in the Start menu. No administrator rights are needed. The firewall
 rule belongs to the program's location, so press **Fix firewall** once in the installed copy
 if readings show `n/a`. Remove it from the Help menu, the Start menu or Windows' list of
 installed apps. Your logs, settings and `dictionary.user.json` are kept.

@@ -3,7 +3,7 @@ using Microsoft.Win32;
 
 namespace Elenchus.App;
 
-/// Installing for the current user: the program files, a desktop shortcut, a "Flex Radio"
+/// Installing for the current user: the program files, a desktop shortcut, a "VA3MW Tools"
 /// folder in the Start menu and an entry in Windows' list of installed apps.
 static class Installation
 {
@@ -12,8 +12,10 @@ static class Installation
 
     static string DesktopLink => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Elenchus.lnk");
-    static string MenuFolder => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Flex Radio");
+    static string Programs => Environment.GetFolderPath(Environment.SpecialFolder.Programs);
+    static string MenuFolder => Path.Combine(Programs, "VA3MW Tools");
+    // Up to 0.21.0 the shortcuts were in this folder.
+    static string OldMenuFolder => Path.Combine(Programs, "Flex Radio");
     static string MenuLink => Path.Combine(MenuFolder, "Elenchus.lnk");
     // A second entry also stops Windows 11 from hiding a folder that holds only one.
     static string RemoveLink => Path.Combine(MenuFolder, "Uninstall Elenchus.lnk");
@@ -39,16 +41,14 @@ static class Installation
         if (!Ask(owner, warning +
                 $"Install Elenchus {current} on this computer, for your Windows account?\n\n" +
                 $"Program: {Installer.Folder}\n" +
-                "Shortcuts: on the desktop, and under Flex Radio in the Start menu"))
+                "Shortcuts: on the desktop, and under VA3MW Tools in the Start menu"))
             return false;
 
         try
         {
             Installer.Copy(Environment.ProcessPath!, Installer.Folder);
-            Directory.CreateDirectory(MenuFolder);
             Shortcut(DesktopLink, "", "FlexRadio diagnostics");
-            Shortcut(MenuLink, "", "FlexRadio diagnostics");
-            Shortcut(RemoveLink, "--uninstall", "Remove Elenchus from this computer");
+            MenuShortcuts();
             Register(current);
         }
         catch (Exception e)
@@ -86,9 +86,9 @@ static class Installation
 
         try
         {
-            foreach (string link in new[] { DesktopLink, MenuLink, RemoveLink }) File.Delete(link);
-            if (Directory.Exists(MenuFolder) && !Directory.EnumerateFileSystemEntries(MenuFolder).Any())
-                Directory.Delete(MenuFolder);
+            File.Delete(DesktopLink);
+            RemoveMenuLinks(MenuFolder);
+            RemoveMenuLinks(OldMenuFolder);
             Registry.CurrentUser.DeleteSubKeyTree(UninstallKey, throwOnMissingSubKey: false);
 
             // A running program cannot delete itself, so PowerShell finishes after it closes.
@@ -111,7 +111,24 @@ static class Installation
         return RunningInstalled;
     }
 
-    /// Keeps the version in Windows' app list right after an update.
+    static void MenuShortcuts()
+    {
+        Directory.CreateDirectory(MenuFolder);
+        Shortcut(MenuLink, "", "FlexRadio diagnostics");
+        Shortcut(RemoveLink, "--uninstall", "Remove Elenchus from this computer");
+        RemoveMenuLinks(OldMenuFolder);
+    }
+
+    /// Deletes our shortcuts in the folder, and the folder if nothing else is in it.
+    static void RemoveMenuLinks(string folder)
+    {
+        if (!Directory.Exists(folder)) return;
+        foreach (string link in new[] { MenuLink, RemoveLink }) File.Delete(Path.Combine(folder, Path.GetFileName(link)));
+        if (!Directory.EnumerateFileSystemEntries(folder).Any()) Directory.Delete(folder);
+    }
+
+    /// Keeps the version in Windows' app list right after an update, and moves the Start menu
+    /// shortcuts of an older version.
     public static void Refresh()
     {
         try
@@ -119,8 +136,10 @@ static class Installation
             if (!RunningInstalled) return;
             using var key = Registry.CurrentUser.OpenSubKey(UninstallKey, writable: true);
             key?.SetValue("DisplayVersion", AppInfo.Version);
+            if (File.Exists(Path.Combine(OldMenuFolder, Path.GetFileName(MenuLink)))) MenuShortcuts();
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Security.SecurityException) { }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Security.SecurityException
+            or System.Runtime.InteropServices.COMException) { }
     }
 
     static void Register(Version version)
